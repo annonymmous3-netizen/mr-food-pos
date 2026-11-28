@@ -672,6 +672,7 @@
               <option value="json">JSON Database File (.json)</option>
               <option value="excel">Excel (.xlsx)</option>
               <option value="pdf">PDF Report (.pdf)</option>
+              <option value="word">Word Document (.doc)</option>
               <option value="csv">CSV Data (.csv)</option>
             </select>
             <label>Select Backup Period:</label>
@@ -1148,14 +1149,16 @@
       return;
     }
 
-    const cloudReady = await fetchCloudDataOnStart();
+    const [cloudReady, licensed] = await Promise.all([
+      fetchCloudDataOnStart(),
+      checkLicenseStatus(true)
+    ]);
     if (!cloudReady) {
       alertBox.innerText = '⚠️ Could not connect to the POS cloud database. Please check internet and try again.';
       alertBox.style.display = 'block';
       return;
     }
 
-    const licensed = await checkLicenseStatus(true);
     if (!licensed) {
       alertBox.innerText = '🔒 POS activation is required before login. Enter an activation code first.';
       alertBox.style.display = 'block';
@@ -1194,8 +1197,7 @@
       document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden-role'));
     }
     postLoginSetup();
-    // Pull the newest customer orders immediately after successful login.
-    await fetchOnlineOrders(false);
+    fetchOnlineOrders(false).catch(() => {});
   }
 
   async function saveNewAdminPassword() {
@@ -1265,7 +1267,7 @@
     subscribeToRealtimeCloud();
     reconnectTimer = setInterval(async () => {
       if (navigator.onLine) {
-        await syncAllToCloud(false);
+        // Read incoming orders only. Never write the entire cafe_store row every 3 seconds.
         await fetchOnlineOrders(false);
       } else {
         updateNetworkStatus(false);
@@ -1360,39 +1362,59 @@
     if (currentBill.length === 0) return alert("Current order bill is empty!");
     if (!navigator.onLine || !db) return alert("🔴 POS is online-only. Please connect to the internet before creating a bill.");
     manualBillProcessing = true;
-    await fetchOnlineOrders(false);
+
+    // Reserve a brand-new invoice only. Reprinted receipts are never reused.
+    const maxExistingInvoice = Math.max(
+      0,
+      ...sales.map(s => numericInvoiceValue(s && s.invoiceNo)),
+      ...completedOnlineOrders.map(o => numericInvoiceValue(o && o.orderId)),
+      ...pendingOnlineOrders.map(o => numericInvoiceValue(o && o.orderId))
+    );
+    invoiceCounter = Math.max(Number(invoiceCounter) || 1, maxExistingInvoice + 1);
+
     const {data:reserved,error:reserveError}=await db.rpc('reserve_cafe_invoice',{p_min_next:Number(invoiceCounter)||1});
-    if(reserveError || reserved==null){manualBillProcessing=false;return alert('⚠️ Invoice sequence service unavailable. Bill      ');}
+    if(reserveError || reserved==null){
+      manualBillProcessing=false;
+      return alert('⚠️ Invoice sequence service unavailable. Please try again.');
+    }
+
     const currentInvNum = String(Number(reserved)).padStart(6, '0');
-    invoiceCounter=Math.max(Number(invoiceCounter)||1,Number(reserved)+1);
+    if (sales.some(s => String(s.invoiceNo) === currentInvNum)) {
+      manualBillProcessing=false;
+      return alert('⚠️ Duplicate invoice prevented. Please try the bill again.');
+    }
+
     const net = currentBill.reduce((sum, i) => sum + i.total, 0);
     const paymentMethod = document.getElementById('paymentMethodSelect').value;
-    
-    if (sales.some(s => String(s.invoiceNo) === currentInvNum)) { manualBillProcessing=false; return alert('⚠️ Duplicate invoice prevented. Please try the bill again.'); }
+    const printedAt = new Date().toISOString();
+
     sales.push({
       invoiceNo: currentInvNum,
-      date: new Date().toISOString(),
+      date: printedAt,
       customer: document.getElementById('customerInput').value || 'Cash',
       phone: document.getElementById('customerPhoneInput').value || 'N/A',
-      paymentMethod: paymentMethod,
+      paymentMethod,
       items: [...currentBill],
       total: net,
       tableNumber: null,
       sourceOrderId: null,
       type: 'manual'
     });
-    localStorage.setItem('cafeSales', JSON.stringify(sales));
-    
-    invoiceCounter++;
-    localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
 
+    invoiceCounter = Math.max(Number(invoiceCounter) || 1, Number(reserved) + 1);
     persistLocalState();
-    await syncAllToCloud(false);
+    ensureSalesUnique();
+
+    // Print immediately; cloud synchronization runs in the background.
+    document.getElementById('invoiceNo').innerText = currentInvNum;
     window.print();
+
     resetCurrentBill();
+    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
     renderDashboardStats();
     manualBillProcessing = false;
+
+    setTimeout(() => syncAllToCloud(false).catch(() => {}), 0);
   }
 
   function toggleReceiptsCustomDate() {
@@ -1476,15 +1498,25 @@
 
   function reprintModalReceipt() {
     if (!currentModalReceiptObj) return;
-    document.getElementById('invoiceNo').innerText = currentModalReceiptObj.invoiceNo;
-    document.getElementById('receiptCustomerName').innerText = currentModalReceiptObj.customer;
-    document.getElementById('receiptCustomerPhoneDisplay').innerText = currentModalReceiptObj.phone;
-    document.getElementById('receiptSourceDisplay').innerText = currentModalReceiptObj.tableNumber ? `Table ${currentModalReceiptObj.tableNumber}` : (currentModalReceiptObj.type === 'online' ? 'Online Order' : 'Counter / Manual');
+    const receiptToReprint = currentModalReceiptObj;
+    const nextInvoiceDisplay = String(Math.max(
+      Number(invoiceCounter) || 1,
+      numericInvoiceValue(receiptToReprint.invoiceNo) + 1
+    )).padStart(6, '0');
+
+    // Read-only reprint: never consumes or reserves an invoice.
+    document.getElementById('invoiceNo').innerText = receiptToReprint.invoiceNo;
+    document.getElementById('receiptCustomerName').innerText = receiptToReprint.customer;
+    document.getElementById('receiptCustomerPhoneDisplay').innerText = receiptToReprint.phone;
+    document.getElementById('receiptSourceDisplay').innerText =
+      receiptToReprint.tableNumber ? `Table ${receiptToReprint.tableNumber}` :
+      (receiptToReprint.type === 'online' ? 'Online Order' : 'Counter / Manual');
     document.getElementById('receiptSourceRow').style.display='table-row';
-    currentBill = currentModalReceiptObj.items;
+    currentBill = (receiptToReprint.items || []).map(i => ({...i}));
     renderBillList();
     window.print();
     resetCurrentBill();
+    document.getElementById('invoiceNo').innerText = nextInvoiceDisplay;
   }
 
   function switchOnlineTab(tab) {
@@ -1861,12 +1893,13 @@
     }
 
     localStorage.setItem('cafeMenu', JSON.stringify(menu));
-    await syncAllToCloud();
     resetMenuForm();
     renderMenuTable();
     renderMenuDropdown();
     populateAnalyticsDropdown();
     renderDashboardStats();
+    syncAllToCloud(false).catch(() => {});
+    alert('✅ Menu item saved. Customer site synchronization started.');
   }
 
   function editMenuItem(idx) {
@@ -1882,11 +1915,12 @@
     if (confirm("Delete this menu item?")) {
       menu.splice(idx, 1);
       localStorage.setItem('cafeMenu', JSON.stringify(menu));
-      await syncAllToCloud();
       renderMenuTable();
       renderMenuDropdown();
       populateAnalyticsDropdown();
       renderDashboardStats();
+      syncAllToCloud(false).catch(() => {});
+      alert('✅ Menu item deleted. Customer site synchronization started.');
     }
   }
 
@@ -1917,6 +1951,32 @@
     `).join('');
   }
 
+  async function syncDealsToCustomerSite(showAlert = false) {
+    if (!db || !navigator.onLine) {
+      if (showAlert) alert('⚠️ POS is offline. The deal was saved locally and will synchronize when internet returns.');
+      return false;
+    }
+    try {
+      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
+      if (error) throw error;
+      const record = (data && data.data) ? { ...data.data } : {};
+      record.deals = Array.isArray(deals) ? deals : [];
+      record.lastDealsSyncAt = new Date().toISOString();
+
+      const { error: upsertError } =
+        await db.from('cafe_store').upsert({ id: 1, data: record });
+      if (upsertError) throw upsertError;
+
+      updateNetworkStatus(true);
+      if (showAlert) alert('✅ Deal saved and synchronized with the customer site in real time.');
+      return true;
+    } catch (e) {
+      console.warn('Deal synchronization failed:', e);
+      if (showAlert) alert('⚠️ Deal saved in POS, but cloud synchronization failed. It will retry when the connection is available.');
+      return false;
+    }
+  }
+
   async function saveDealItem() {
     const title = document.getElementById('dealTitle').value.trim();
     const desc = document.getElementById('dealDesc').value.trim();
@@ -1932,9 +1992,9 @@
     else deals.push(dealObj);
 
     localStorage.setItem('cafeDeals', JSON.stringify(deals));
-    await syncAllToCloud();
     resetDealForm();
     renderDealsTable();
+    await syncDealsToCustomerSite(true);
   }
 
   function editDealItem(idx) {
@@ -1952,8 +2012,8 @@
     if (confirm("Delete this deal?")) {
       deals.splice(idx, 1);
       localStorage.setItem('cafeDeals', JSON.stringify(deals));
-      await syncAllToCloud();
       renderDealsTable();
+      await syncDealsToCustomerSite(true);
     }
   }
 
@@ -1987,26 +2047,26 @@
     const qty = document.getElementById('invQty').value.trim();
     const cost = parseFloat(document.getElementById('invCost').value);
     const itemDate = document.getElementById('invItemDate').value || new Date().toISOString().slice(0, 10);
-    
+
     if (!name || !qty || isNaN(cost)) return alert("Enter valid inventory data.");
     inventory.push({ name, qty, cost, date: itemDate });
     localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-    await syncAllToCloud();
-    
+
     document.getElementById('invItemName').value = '';
     document.getElementById('invQty').value = '';
     document.getElementById('invCost').value = '';
     document.getElementById('invItemDate').value = new Date().toISOString().slice(0, 10);
-    
+
     renderInventoryTable();
-    alert("Stock item saved & synced to cloud!");
+    alert("✅ Stock item saved. Cloud synchronization started.");
+    syncAllToCloud(false).catch(() => {});
   }
 
   async function deleteInventory(idx) {
     inventory.splice(idx, 1);
     localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-    await syncAllToCloud();
     renderInventoryTable();
+    syncAllToCloud(false).catch(() => {});
   }
 
   function toggleInventoryCustomDate() {
@@ -2026,6 +2086,14 @@
     } else if (period === 'week') {
       const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
       filtered = filtered.filter(i => i.date >= oneWeekAgo);
+    } else if (period === 'month') {
+      const monthKey = now.toISOString().slice(0, 7);
+      filtered = filtered.filter(i => String(i.date || '').slice(0, 7) === monthKey);
+    } else if (period === 'custom') {
+      const from = document.getElementById('inventoryStartDate').value;
+      const to = document.getElementById('inventoryEndDate').value;
+      if (from) filtered = filtered.filter(i => String(i.date || '') >= from);
+      if (to) filtered = filtered.filter(i => String(i.date || '') <= to);
     }
 
     if (filtered.length === 0) return alert("No purchase records found.");
@@ -2043,6 +2111,11 @@
       let tableData = filtered.map(i => [i.name, i.qty, `Rs. ${i.cost}`, i.date || 'N/A']);
       doc.autoTable({ head: [['Item Name', 'Qty', 'Unit Cost', 'Date Added']], body: tableData, startY: 20 });
       doc.save("Purchase_Report.pdf");
+    } else if (format === 'word') {
+      downloadWordDocument('MR FOOD CAFE NAVEED - Purchase Report',
+        ['Item Name','Stock Qty','Unit Cost (Rs.)','Date Added'],
+        filtered.map(i => [i.name, i.qty, i.cost, i.date || 'N/A']),
+        'Purchase_Report.doc');
     }
   }
 
@@ -2089,6 +2162,24 @@
     document.getElementById('statEarnings').innerText = totalEarnings.toFixed(2);
   }
 
+  function downloadWordDocument(title, headers, rows, filename) {
+    const esc = value => String(value == null ? '' : value)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+    const tableRows = rows.map(row => '<tr>' + row.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>').join('');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>body{font-family:Arial,sans-serif;color:#111}h1{font-size:20px}
+      table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}
+      th{background:#eaf2f8}</style></head><body><h1>${esc(title)}</h1>
+      <table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${tableRows}</tbody></table></body></html>`;
+    const blob = new Blob([html], {type:'application/msword'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function downloadSalesSelectedFormat() {
     const format = document.getElementById('salesDownloadFormat').value;
     if (sales.length === 0) return alert("No sales records found.");
@@ -2105,6 +2196,11 @@
       let tableData = sales.map(s => [s.invoiceNo, s.customer, `Rs. ${s.total}`, s.paymentMethod || 'Cash', new Date(s.date).toLocaleDateString()]);
       doc.autoTable({ head: [['Invoice', 'Customer', 'Total', 'Payment', 'Date']], body: tableData, startY: 20 });
       doc.save("Sales_Analytics_Report.pdf");
+    } else if (format === 'word') {
+      downloadWordDocument('MR FOOD CAFE NAVEED - Sales Report',
+        ['Invoice #','Date','Customer','Phone','Payment','Total (Rs.)'],
+        sales.map(s => [s.invoiceNo, new Date(s.date).toLocaleString(), s.customer, s.phone, s.paymentMethod || 'Cash', s.total]),
+        'Sales_Analytics_Report.doc');
     }
   }
 
@@ -2153,37 +2249,76 @@
 
   function downloadSelectedBackup() {
     const format = document.getElementById('backupFormatSelect').value;
-    const backupData = { users, menu, deals, inventory, sales, completedOnlineOrders, invoiceCounter };
-    
-    if (format === 'json') {
-      let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
-      let dlAnchor = document.createElement('a');
-      dlAnchor.setAttribute("href", dataStr);
-      dlAnchor.setAttribute("download", "CafeNaveed_Backup_" + new Date().toISOString().slice(0, 10) + ".json");
-      document.body.appendChild(dlAnchor);
-      dlAnchor.click();
-      dlAnchor.remove();
-    } else if (format === 'excel') {
-      let ws = XLSX.utils.json_to_sheet(sales.map(s => ({ "Invoice": s.invoiceNo, "Customer": s.customer, "Total": s.total, "Date": s.date })));
-      let wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Sales Backup");
-      XLSX.writeFile(wb, "CafeNaveed_Backup_" + new Date().toISOString().slice(0, 10) + ".xlsx");
-    } else if (format === 'pdf') {
-      const { jsPDF } = window.jspdf;
-      let doc = new jsPDF();
-      doc.text("MR FOOD CAFE NAVEED - System Backup Report", 14, 15);
-      let tableData = sales.map(s => [s.invoiceNo, s.customer, `Rs. ${s.total}`, s.paymentMethod || 'Cash', new Date(s.date).toLocaleDateString()]);
-      doc.autoTable({ head: [['Invoice', 'Customer', 'Total', 'Payment', 'Date']], body: tableData, startY: 20 });
-      doc.save("CafeNaveed_Backup_" + new Date().toISOString().slice(0, 10) + ".pdf");
-    } else if (format === 'csv') {
-      let csvContent = "data:text/csv;charset=utf-8,Invoice,Customer,Total,Date\n" + sales.map(s => `${s.invoiceNo},"${s.customer}",${s.total},${s.date}`).join("\n");
-      let encodedUri = encodeURI(csvContent);
-      let link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", "CafeNaveed_Backup_" + new Date().toISOString().slice(0, 10) + ".csv");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+    const period = document.getElementById('backupPeriodSelect').value;
+    const now = new Date();
+    const filterByPeriod = (list, dateField) => {
+      let out = Array.isArray(list) ? [...list] : [];
+      if (period === 'today') {
+        const key = now.toISOString().slice(0,10);
+        out = out.filter(x => String(x?.[dateField] || '').slice(0,10) === key);
+      } else if (period === 'week') {
+        const from = new Date(now.getTime()-7*24*60*60*1000).toISOString().slice(0,10);
+        out = out.filter(x => String(x?.[dateField] || '').slice(0,10) >= from);
+      } else if (period === 'month') {
+        const key = now.toISOString().slice(0,7);
+        out = out.filter(x => String(x?.[dateField] || '').slice(0,7) === key);
+      } else if (period === 'custom') {
+        const from = document.getElementById('backupStartDate').value;
+        const to = document.getElementById('backupEndDate').value;
+        if (from) out = out.filter(x => String(x?.[dateField] || '').slice(0,10) >= from);
+        if (to) out = out.filter(x => String(x?.[dateField] || '').slice(0,10) <= to);
+      }
+      return out;
+    };
+    const backupData = {
+      exportedAt:new Date().toISOString(), users, menu, deals,
+      inventory:filterByPeriod(inventory,'date'), sales:filterByPeriod(sales,'date'),
+      pendingOnlineOrders, completedOnlineOrders, invoiceCounter, contactPhone
+    };
+    const stamp=new Date().toISOString().slice(0,10);
+
+    if(format==='json'){
+      const blob=new Blob([JSON.stringify(backupData,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob); const a=document.createElement('a');
+      a.href=url;a.download=`CafeNaveed_Backup_${stamp}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    } else if(format==='excel'){
+      const wb=XLSX.utils.book_new();
+      const addSheet=(name,data)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Array.isArray(data)&&data.length?data:[{}]),name.slice(0,31));
+      addSheet('Users',users);addSheet('Menu',menu);addSheet('Deals',deals);addSheet('Inventory',backupData.inventory);
+      addSheet('Sales',backupData.sales);addSheet('Pending Orders',pendingOnlineOrders);addSheet('Completed Orders',completedOnlineOrders);
+      XLSX.writeFile(wb,`CafeNaveed_Backup_${stamp}.xlsx`);
+    } else if(format==='pdf'){
+      const {jsPDF}=window.jspdf;const doc=new jsPDF();
+      doc.text("MR FOOD CAFE NAVEED - System Backup",14,15);doc.setFontSize(9);
+      doc.text(`Exported: ${new Date().toLocaleString()}`,14,22);
+      const rows=backupData.sales.map(s=>[s.invoiceNo,s.customer,s.total,s.paymentMethod||'Cash',new Date(s.date).toLocaleDateString()]);
+      doc.autoTable({head:[['Invoice','Customer','Total','Payment','Date']],body:rows,startY:28});
+      const y=doc.lastAutoTable?.finalY?doc.lastAutoTable.finalY+12:40;
+      doc.text(`Menu: ${menu.length} | Deals: ${deals.length} | Inventory: ${inventory.length}`,14,y);
+      doc.text(`Pending: ${pendingOnlineOrders.length} | Completed: ${completedOnlineOrders.length}`,14,y+7);
+      doc.save(`CafeNaveed_Backup_${stamp}.pdf`);
+    } else if(format==='word'){
+      const backupRows = [];
+      const addBackupRows = (label, list) => {
+        (Array.isArray(list) ? list : []).forEach((item, index) => {
+          backupRows.push([`${label} #${index + 1}`, JSON.stringify(item)]);
+        });
+      };
+      addBackupRows('User', backupData.users);
+      addBackupRows('Menu', backupData.menu);
+      addBackupRows('Deal', backupData.deals);
+      addBackupRows('Inventory', backupData.inventory);
+      addBackupRows('Sale', backupData.sales);
+      addBackupRows('Pending Order', backupData.pendingOnlineOrders);
+      addBackupRows('Completed Order', backupData.completedOnlineOrders);
+      backupRows.push(['Invoice Counter', backupData.invoiceCounter]);
+      downloadWordDocument('MR FOOD CAFE NAVEED - Complete System Backup',
+        ['Data Set','Backup Data'],
+        backupRows.length ? backupRows : [['System','No records found']],
+        `CafeNaveed_Backup_${stamp}.doc`);
+    } else if(format==='csv'){
+      const csv="data:text/csv;charset=utf-8,Invoice,Customer,Total,Date\n"+backupData.sales.map(s=>`${s.invoiceNo},"${String(s.customer||'').replace(/"/g,'""')}",${s.total},${s.date}`).join("\n");
+      const a=document.createElement('a');a.href=encodeURI(csv);a.download=`CafeNaveed_Backup_${stamp}.csv`;document.body.appendChild(a);a.click();a.remove();
     }
   }
 
