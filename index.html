@@ -784,13 +784,9 @@
     { username: 'ADMIN', pass: '123456', role: 'Admin', isFirstTime: true, lastUpdated: new Date().toISOString() }
   ];
 
-  let menu = JSON.parse(localStorage.getItem('cafeMenu')) || [
-    { id: 1, name: "Zinger Burger", price: 300, image: defaultFoodImg },
-    { id: 2, name: "Chicken Burger", price: 250, image: defaultFoodImg },
-    { id: 3, name: "Club Sandwich", price: 320, image: defaultFoodImg },
-    { id: 4, name: "Fries Large", price: 150, image: defaultFoodImg },
-    { id: 5, name: "Cold Drink 1.5L", price: 180, image: defaultFoodImg }
-  ];
+  // New deployment starts with an empty menu. Add items from Menu Management;
+  // they are synchronized to the customer website through the shared cloud store.
+  let menu = JSON.parse(localStorage.getItem('cafeMenu') || '[]');
   let deals = JSON.parse(localStorage.getItem('cafeDeals')) || [];
   let inventory = JSON.parse(localStorage.getItem('cafeInventory')) || [];
   let sales = JSON.parse(localStorage.getItem('cafeSales')) || [];
@@ -854,6 +850,7 @@
   async function activateCurrentSiteFromSubscription(){const code=document.getElementById('posSubscriptionCode').value.trim();if(!code)return alert('Enter an activation code.');document.getElementById('licenseCodeInput').value=code;await activateCurrentSite();renderPOSSubscription();}
 
   let currentBill = [];
+  const NEW_START_RESET_VERSION = '2026-11-28-new-start-v1';
   let invoiceCounter = parseInt(localStorage.getItem('cafeInvoiceCounter') || '1');
 
   // Offline-first / reconnect synchronization state
@@ -1071,18 +1068,29 @@
         if (Array.isArray(rec.deals)) { deals = rec.deals; localStorage.setItem('cafeDeals', JSON.stringify(deals)); }
         if (Array.isArray(rec.inventory)) { inventory = rec.inventory; localStorage.setItem('cafeInventory', JSON.stringify(inventory)); }
         if (Array.isArray(rec.sales)) { sales = rec.sales; localStorage.setItem('cafeSales', JSON.stringify(sales)); }
-        if (Array.isArray(rec.completedOrders)) {
-          completedOnlineOrders = mergeOrders(completedOnlineOrders, rec.completedOrders);
-          localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
+        const isNewStartReset = rec.dataResetVersion === NEW_START_RESET_VERSION;
+        if (isNewStartReset) {
+          // The cloud reset is authoritative for the one-time clean start.
+          pendingOnlineOrders = [];
+          completedOnlineOrders = [];
+          sales = [];
+          localStorage.setItem('cafePendingOrders', '[]');
+          localStorage.setItem('cafeCompletedOrders', '[]');
+          localStorage.setItem('cafeSales', '[]');
+        } else {
+          if (Array.isArray(rec.completedOrders)) {
+            completedOnlineOrders = mergeOrders(completedOnlineOrders, rec.completedOrders);
+            localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
+          }
+          if (Array.isArray(rec.orders)) {
+            const merged = mergeOrders(pendingOnlineOrders, rec.orders);
+            pendingOnlineOrders = removeOrdersAlreadyCompleted(merged, completedOnlineOrders)
+              .filter(o => !o.acknowledged && o.status !== 'Order is Ready! ✅');
+            localStorage.setItem('cafePendingOrders', JSON.stringify(pendingOnlineOrders));
+          }
         }
-        if (Array.isArray(rec.orders)) {
-          const merged = mergeOrders(pendingOnlineOrders, rec.orders);
-          pendingOnlineOrders = removeOrdersAlreadyCompleted(merged, completedOnlineOrders)
-            .filter(o => !o.acknowledged && o.status !== 'Order is Ready! ✅');
-          localStorage.setItem('cafePendingOrders', JSON.stringify(pendingOnlineOrders));
-        }
-        if (Number.isFinite(Number(rec.invoiceCounter)) && Number(rec.invoiceCounter) > invoiceCounter) {
-          invoiceCounter = Number(rec.invoiceCounter);
+        if (Number.isFinite(Number(rec.invoiceCounter))) {
+          invoiceCounter = Math.max(1, Number(rec.invoiceCounter));
           localStorage.setItem('cafeInvoiceCounter', String(invoiceCounter));
         }
         if (rec.contactPhone) contactPhone = rec.contactPhone;
@@ -1877,6 +1885,29 @@
     `).join('');
   }
 
+  async function syncMenuToCustomerSite(showAlert = false) {
+    if (!db || !navigator.onLine) {
+      if (showAlert) alert('⚠️ POS is offline. The menu was saved locally and will synchronize when internet returns.');
+      return false;
+    }
+    try {
+      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
+      if (error) throw error;
+      const record = (data && data.data) ? { ...data.data } : {};
+      record.menu = Array.isArray(menu) ? menu : [];
+      record.lastMenuSyncAt = new Date().toISOString();
+      const { error: upsertError } = await db.from('cafe_store').upsert({ id: 1, data: record });
+      if (upsertError) throw upsertError;
+      updateNetworkStatus(true);
+      if (showAlert) alert('✅ Menu saved and synchronized with the customer website in real time.');
+      return true;
+    } catch (e) {
+      console.warn('Menu synchronization failed:', e);
+      if (showAlert) alert('⚠️ Menu saved in POS, but cloud synchronization failed. It will retry when the connection is available.');
+      return false;
+    }
+  }
+
   async function saveMenuItem() {
     const name = document.getElementById('newMenuName').value.trim();
     const price = parseFloat(document.getElementById('newMenuPrice').value);
@@ -1898,8 +1929,7 @@
     renderMenuDropdown();
     populateAnalyticsDropdown();
     renderDashboardStats();
-    syncAllToCloud(false).catch(() => {});
-    alert('✅ Menu item saved. Customer site synchronization started.');
+    await syncMenuToCustomerSite(true);
   }
 
   function editMenuItem(idx) {
@@ -1919,8 +1949,7 @@
       renderMenuDropdown();
       populateAnalyticsDropdown();
       renderDashboardStats();
-      syncAllToCloud(false).catch(() => {});
-      alert('✅ Menu item deleted. Customer site synchronization started.');
+      await syncMenuToCustomerSite(true);
     }
   }
 
