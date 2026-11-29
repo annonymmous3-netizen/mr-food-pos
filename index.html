@@ -170,7 +170,11 @@
       .receipt-container { position: absolute; left: 0; top: 0; width: 80mm !important; max-width: 80mm !important; margin: 0 !important; padding: 5px !important; border: none !important; box-shadow: none !important; font-size: 11px !important; }
       .no-print { display: none !important; }
     }
-  </style>
+  
+/* V3 enhancements */
+.owner-terms-overlay,.owner-update-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99999;display:none;align-items:center;justify-content:center;padding:18px}.owner-terms-card,.owner-update-card{width:min(720px,100%);max-height:88vh;overflow:auto;background:#fff;color:#152238;border-radius:16px;padding:22px;box-shadow:0 25px 90px rgba(0,0,0,.45)}.owner-terms-card h3,.owner-update-card h3{margin-top:0;color:#9f1d2e}.owner-terms-body{white-space:pre-wrap;line-height:1.6;background:#f7f8fa;border:1px solid #d7dce2;padding:14px;border-radius:10px;max-height:45vh;overflow:auto}.payment-method-card{border:1px solid var(--border-color);padding:12px;border-radius:10px;margin:10px 0;background:var(--white)}.payment-method-card img{max-width:150px;max-height:150px;display:block;margin-top:8px;border-radius:8px}.sync-status-box{font-size:12px;margin-top:8px;padding:8px;border-radius:8px;background:rgba(46,204,113,.10)}
+
+</style>
 </head>
 <body>
   <div id="licensePopup"><div class="license-popup-card" id="licensePopupCard"><div class="license-popup-icon">🔔</div><div style="flex:1"><div class="license-popup-title">POS Subscription Notification</div><div class="license-popup-text" id="licensePopupText"></div></div><button class="license-popup-close" onclick="closeLicensePopup()">✕</button></div></div>
@@ -356,7 +360,7 @@
                   <tr>
                     <td colspan="2">Phone: <span id="receiptCustomerPhoneDisplay">N/A</span></td>
                   </tr>
-                  <tr id="receiptSourceRow"><td colspan="2">Source: <span id="receiptSourceDisplay">Counter / Manual</span></td></tr>
+                  <tr id="receiptSourceRow"><td colspan="2">Order: <span id="receiptSourceDisplay">Take Away</span></td></tr>
                 </table>
                 <table class="item-table" style="margin-top:8px;">
                   <thead>
@@ -538,6 +542,8 @@
             <input type="date" id="dealValidUntil">
             <label>Deal Image URL:</label>
             <input type="text" id="dealImg" placeholder="https://example.com/deal.jpg">
+            <label>Upload Deal Image from Phone / Laptop Storage:</label>
+            <input type="file" id="dealImageFile" accept="image/*" onchange="handleDealImageUpload(event)" style="padding:6px; background:var(--white);">
             <button class="btn btn-success" onclick="saveDealItem()">Publish / Update Deal</button>
             <button class="btn btn-secondary" id="cancelDealEdit" style="display:none;" onclick="resetDealForm()">Cancel Edit</button>
           </div>
@@ -692,8 +698,8 @@
             <button class="btn btn-success" style="margin-top: 10px;" onclick="downloadSelectedBackup()">💾 Download Backup File</button>
           </div>
 
-          <label style="margin-top:20px;">Restore from JSON Backup File:</label>
-          <input type="file" id="restoreFile" accept=".json" style="padding:6px;">
+          <label style="margin-top:20px;">Restore JSON Backup Files (select one or multiple):</label>
+          <input type="file" id="restoreFile" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple style="padding:6px;">
           <button class="btn btn-danger" onclick="restoreJSONBackup()">Restore Database</button>
 
           <hr style="margin: 30px 0; border: 0; border-top: 2px dashed var(--danger);">
@@ -710,7 +716,8 @@
             <div id="posSubscriptionDetails" style="font-size:13px;color:#60798c;line-height:1.8;"></div>
           </div>
           <div class="analytics-box">
-            <label>Monthly Activation Code</label>
+            <div id="posSubscriptionPeriod" style="font-size:13px;font-weight:800;margin-bottom:8px;">Subscription Period: Checking...</div>
+            <label>Subscription Activation Code</label>
             <input id="posSubscriptionCode" placeholder="Enter activation code">
             <button class="btn btn-success" onclick="activateCurrentSiteFromSubscription()">🔑 Activate / Renew POS</button>
             <div style="font-size:11px;color:#60798c;margin-top:7px;">The POS owner renews this subscription. Customer browsing does not require an activation code.</div>
@@ -733,6 +740,16 @@
             <label>New Password:</label>
             <input type="password" id="newPassInput" placeholder="e.g. New@2026!Pass">
             <button class="btn btn-success" onclick="changeMyPassword()">Update Password</button>
+            <hr style="margin:20px 0;border:0;border-top:1px solid var(--border-color);">
+            <h4>Payment Methods for Customer Website</h4>
+            <div style="font-size:12px;color:#60798c;margin-bottom:8px;">Add JazzCash, EasyPaisa, Bank Account, or any other payment method. QR images can be uploaded from your phone/laptop.</div>
+            <div id="paymentMethodsEditor"></div>
+            <button class="btn btn-secondary" onclick="addPaymentMethodEditor()">＋ Add Payment Method</button>
+            <button class="btn btn-success" onclick="savePaymentMethods()">Save Payment Methods</button>
+            <div id="savedPaymentMethods" style="margin-top:12px;"></div>
+            <hr style="margin:20px 0;border:0;border-top:1px solid var(--border-color);">
+            <h4>About & Terms</h4>
+            <button class="btn btn-secondary" onclick="showOwnerTerms(true)">View Terms & Conditions</button>
           </div>
         </div>
 
@@ -740,7 +757,13 @@
     </div>
   </div>
 
-  <!-- View Receipt Modal -->
+  <!-- Owner Terms / Developer Update overlays -->
+<div id="ownerTermsOverlay" class="owner-terms-overlay">
+  <div class="owner-terms-card"><h3>Terms & Conditions</h3><div id="ownerTermsText" class="owner-terms-body">Loading terms...</div><label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:700;"><input type="checkbox" id="ownerTermsAccept" style="margin-top:4px;"> I have read and accept these Terms & Conditions and understand that I am responsible for using this website and its data.</label><div style="text-align:right;margin-top:16px;"><button class="btn btn-success" onclick="acceptOwnerTerms()">Accept & Continue</button></div></div>
+</div>
+<div id="ownerUpdateOverlay" class="owner-update-overlay"><div class="owner-update-card"><h3>Website Update Available</h3><div id="ownerUpdateText" style="white-space:pre-wrap;line-height:1.6;"></div><p style="font-size:12px;color:#60798c;">Please download a backup before replacing/updating your website files.</p><button class="btn btn-success" onclick="closeOwnerUpdate()">I Understand</button></div></div>
+
+<!-- View Receipt Modal -->
   <div id="viewReceiptModal" class="modal-overlay">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -793,6 +816,9 @@
   let completedOnlineOrders = JSON.parse(localStorage.getItem('cafeCompletedOrders')) || [];
   let pendingOnlineOrders = [];
   let contactPhone = '03000878384';
+  let paymentMethods = JSON.parse(localStorage.getItem('cafePaymentMethods') || '[]');
+  let dealUploadedImageBase64 = '';
+  let ownerLicenseInfo = {terms_conditions:'', terms_version:1, update_notice:'', update_version:0, subscription_period:'MONTHLY'};
   const LICENSE_SITE_URL = window.location.origin.replace(/\/$/, '');
   let licenseState = { status:'UNKNOWN', active_until:null, days_left:0, site_name:'' };
 
@@ -809,7 +835,8 @@
       const text = document.getElementById('licenseStatusText');
       if (!panel || !text) return false;
       if (licenseState.status === 'ACTIVE') {
-        if (licenseState.days_left <= 5) {
+        const expiryDate=licenseState.active_until?new Date(licenseState.active_until+'T23:59:59'):null; const nowDate=new Date(); const expiryMonthNotice=expiryDate && expiryDate.getFullYear()===nowDate.getFullYear() && expiryDate.getMonth()===nowDate.getMonth() && nowDate.getDate()>=25;
+        if (licenseState.days_left <= 5 || expiryMonthNotice) {
           panel.style.display='block';
           text.innerText = `⚠️ Renewal reminder: this POS license expires on ${licenseState.active_until}. Only ${licenseState.days_left} day(s) remain. Please obtain your next activation code from NOBLE FUTURE DEVELOPER.`;
         } else panel.style.display='none';
@@ -838,14 +865,17 @@
       if(error) throw error;
       const row=Array.isArray(data)?data[0]:data;
       if(!row || !row.success) return alert(row?.message || 'Activation code      ');
-      alert(`✅ Website activated. Activation ${row.active_until} . Get a new code for the next renewal.`);
+      alert(`✅ Website activated. Subscription: ${row.subscription_period||'MONTHLY'}. ${row.active_until ? 'Expiry: '+row.active_until+'.' : 'Lifetime activated.'}`);
+      ownerLicenseInfo.subscription_period=row.subscription_period||'MONTHLY';
+      showOwnerTerms(true);
       document.getElementById('licenseCodeInput').value='';
       await checkLicenseStatus(true);
+    await loadOwnerLicenseInfo();
     }catch(e){ alert('Activation service error: '+(e.message||e)); }
   }
   function renderPOSSubscription(){
     const s=document.getElementById('posSubscriptionStatus'),d=document.getElementById('posSubscriptionDetails');if(!s||!d)return;
-    if(licenseState.status==='ACTIVE'){s.innerHTML=licenseState.days_left<=5?'🟠 ACTIVE — RENEWAL SOON':'🟢 ACTIVE';d.innerHTML=`Expiry Date: <b>${licenseState.active_until}</b><br>Remaining Days: <b>${licenseState.days_left}</b>${licenseState.days_left<=5?'<br>⚠️ Renewal due soon — obtain the next activation code from NOBLE FUTURE DEVELOPER.':''}`;}else if(licenseState.status==='EXPIRED'){s.innerHTML='🔴 EXPIRED';d.innerHTML=`Expired On: <b>${licenseState.active_until||'—'}</b><br>Get a new activation code from NOBLE FUTURE DEVELOPER.`;}else{s.innerHTML='🟠 NOT ACTIVATED';d.innerHTML='POS activation is required before login.';}
+    const period=licenseState.subscription_period||ownerLicenseInfo.subscription_period||'MONTHLY'; const label=period==='LIFETIME'?'Lifetime':period==='YEARLY'?'Yearly':'Monthly'; const pe=document.getElementById('posSubscriptionPeriod'); if(pe) pe.innerHTML=`Subscription Period: <b>${label}</b>`; if(licenseState.status==='ACTIVE'){s.innerHTML=licenseState.days_left<=5&&period!=='LIFETIME'?'🟠 ACTIVE — RENEWAL SOON':'🟢 ACTIVE';d.innerHTML=period==='LIFETIME'?'<b>Lifetime subscription activated.</b>':`Expiry Date: <b>${licenseState.active_until}</b><br>Remaining Days: <b>${licenseState.days_left}</b>${licenseState.days_left<=5?'<br>⚠️ Renewal due soon — obtain the next activation code from NOBLE FUTURE DEVELOPER.':''}`;}else if(licenseState.status==='EXPIRED'){s.innerHTML='🔴 EXPIRED';d.innerHTML=`Expired On: <b>${licenseState.active_until||'—'}</b><br>Get a new activation code from NOBLE FUTURE DEVELOPER.`;}else{s.innerHTML='🟠 NOT ACTIVATED';d.innerHTML='POS activation is required before login.';}
   }
   async function activateCurrentSiteFromSubscription(){const code=document.getElementById('posSubscriptionCode').value.trim();if(!code)return alert('Enter an activation code.');document.getElementById('licenseCodeInput').value=code;await activateCurrentSite();renderPOSSubscription();}
 
@@ -1067,6 +1097,7 @@
         if (Array.isArray(rec.menu)) { menu = rec.menu; localStorage.setItem('cafeMenu', JSON.stringify(menu)); }
         if (Array.isArray(rec.deals)) { deals = rec.deals; localStorage.setItem('cafeDeals', JSON.stringify(deals)); }
         if (Array.isArray(rec.inventory)) { inventory = rec.inventory; localStorage.setItem('cafeInventory', JSON.stringify(inventory)); }
+        if (Array.isArray(rec.paymentMethods)) { paymentMethods = rec.paymentMethods; localStorage.setItem('cafePaymentMethods', JSON.stringify(paymentMethods)); }
         if (Array.isArray(rec.sales)) { sales = rec.sales; localStorage.setItem('cafeSales', JSON.stringify(sales)); }
         const isNewStartReset = rec.dataResetVersion === NEW_START_RESET_VERSION;
         if (isNewStartReset) {
@@ -1264,6 +1295,7 @@
     renderDealsTable();
     renderInventoryTable();
     renderUsersTable();
+    loadPaymentMethodsEditor();
     populateAnalyticsDropdown();
     fetchOnlineOrders(false);
     renderTableOrders();
@@ -1277,6 +1309,7 @@
       if (navigator.onLine) {
         // Read incoming orders only. Never write the entire cafe_store row every 3 seconds.
         await fetchOnlineOrders(false);
+        await loadOwnerLicenseInfo();
       } else {
         updateNetworkStatus(false);
       }
@@ -1430,7 +1463,9 @@
     document.getElementById('receiptsCustomDateRange').style.display = val === 'custom' ? 'block' : 'none';
   }
 
-  function renderAllReceiptsTable() {
+  function saleSourceLabel(s){ if(s?.tableNumber) return 'Table '+s.tableNumber; if(s?.type==='online') return 'Online'; if(s?.type==='table') return 'Table '+(s.tableNumber||''); return 'Take Away'; }
+
+function renderAllReceiptsTable() {
     const tbody = document.getElementById('allReceiptsTableBody');
     if (!tbody) return;
     const period = document.getElementById('receiptsPeriodFilter').value;
@@ -1486,7 +1521,7 @@
           <tr><td>Invoice #: ${found.invoiceNo}</td><td class="text-right">${new Date(found.date).toLocaleDateString()}</td></tr>
           <tr><td colspan="2">Customer: ${found.customer}</td></tr>
           <tr><td colspan="2">Phone: ${found.phone}</td></tr>
-          <tr><td colspan="2">Source: ${found.type === 'table' ? `Table ${found.tableNumber || ''}` : found.type === 'online' ? 'Online Order' : 'Counter / Manual'}</td></tr>
+          <tr><td colspan="2">Source: ${found.type === 'table' ? `Table ${found.tableNumber || ''}` : found.type === 'online' ? 'Online Order' : 'Take Away'}</td></tr>
           ${found.tableNumber ? `<tr><td colspan="2"><b>TABLE #: ${found.tableNumber}</b></td></tr>` : ''}
           <tr><td colspan="2">Payment: ${found.paymentMethod || 'Cash'}</td></tr>
         </table>
@@ -1518,7 +1553,7 @@
     document.getElementById('receiptCustomerPhoneDisplay').innerText = receiptToReprint.phone;
     document.getElementById('receiptSourceDisplay').innerText =
       receiptToReprint.tableNumber ? `Table ${receiptToReprint.tableNumber}` :
-      (receiptToReprint.type === 'online' ? 'Online Order' : 'Counter / Manual');
+      (receiptToReprint.type === 'online' ? 'Online Order' : 'Take Away');
     document.getElementById('receiptSourceRow').style.display='table-row';
     currentBill = (receiptToReprint.items || []).map(i => ({...i}));
     renderBillList();
@@ -1795,6 +1830,7 @@
       record.invoiceCounter = invoiceCounter;
       record.sales = sales;
       record.inventory = inventory;
+      record.paymentMethods = paymentMethods;
       record.lastPosSyncAt = new Date().toISOString();
       record.livePosStatus = { online:true, updatedAt:new Date().toISOString() };
 
@@ -1885,27 +1921,28 @@
     `).join('');
   }
 
-  async function syncMenuToCustomerSite(showAlert = false) {
-    if (!db || !navigator.onLine) {
-      if (showAlert) alert('⚠️ POS is offline. The menu was saved locally and will synchronize when internet returns.');
-      return false;
-    }
+  async function syncMenuToCustomerSite(showAlert = false) { return syncStoreCatalogToCloud('menu', showAlert); }
+
+  async function syncStoreCatalogToCloud(kind, showAlert=false){
+    if (!db || !navigator.onLine) { if(showAlert) alert('⚠️ POS is offline. Changes will synchronize when internet returns.'); return false; }
     try {
-      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
-      if (error) throw error;
-      const record = (data && data.data) ? { ...data.data } : {};
-      record.menu = Array.isArray(menu) ? menu : [];
-      record.lastMenuSyncAt = new Date().toISOString();
-      const { error: upsertError } = await db.from('cafe_store').upsert({ id: 1, data: record });
-      if (upsertError) throw upsertError;
+      const {data,error}=await db.from('cafe_store').select('data').eq('id',1).single();
+      if(error) throw error;
+      const record=(data?.data && typeof data.data==='object') ? {...data.data} : {};
+      record.menu=Array.isArray(menu)?menu:[];
+      record.deals=Array.isArray(deals)?deals:[];
+      record.paymentMethods=Array.isArray(paymentMethods)?paymentMethods:[];
+      record.lastCatalogSyncAt=new Date().toISOString();
+      const {error:upsertError}=await db.from('cafe_store').update({data:record}).eq('id',1);
+      if(upsertError) throw upsertError;
+      const verify=await db.from('cafe_store').select('data').eq('id',1).single();
+      if(verify.error) throw verify.error;
+      const verified=verify.data?.data||{};
+      if(!Array.isArray(verified.menu)||!Array.isArray(verified.deals)) throw new Error('Cloud catalog verification failed.');
       updateNetworkStatus(true);
-      if (showAlert) alert('✅ Menu saved and synchronized with the customer website in real time.');
+      if(showAlert) alert(`✅ ${kind==='menu'?'Menu':'Deal'} saved and verified in the shared cloud store. Customer site will update automatically.`);
       return true;
-    } catch (e) {
-      console.warn('Menu synchronization failed:', e);
-      if (showAlert) alert('⚠️ Menu saved in POS, but cloud synchronization failed. It will retry when the connection is available.');
-      return false;
-    }
+    } catch(e){ console.warn('Catalog synchronization failed:',e); if(showAlert) alert('⚠️ Saved in POS, but cloud synchronization failed. Please use Force Sync after reconnecting.'); return false; }
   }
 
   async function saveMenuItem() {
@@ -1980,31 +2017,9 @@
     `).join('');
   }
 
-  async function syncDealsToCustomerSite(showAlert = false) {
-    if (!db || !navigator.onLine) {
-      if (showAlert) alert('⚠️ POS is offline. The deal was saved locally and will synchronize when internet returns.');
-      return false;
-    }
-    try {
-      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
-      if (error) throw error;
-      const record = (data && data.data) ? { ...data.data } : {};
-      record.deals = Array.isArray(deals) ? deals : [];
-      record.lastDealsSyncAt = new Date().toISOString();
+  async function syncDealsToCustomerSite(showAlert=false){ return syncStoreCatalogToCloud('deals', showAlert); }
 
-      const { error: upsertError } =
-        await db.from('cafe_store').upsert({ id: 1, data: record });
-      if (upsertError) throw upsertError;
-
-      updateNetworkStatus(true);
-      if (showAlert) alert('✅ Deal saved and synchronized with the customer site in real time.');
-      return true;
-    } catch (e) {
-      console.warn('Deal synchronization failed:', e);
-      if (showAlert) alert('⚠️ Deal saved in POS, but cloud synchronization failed. It will retry when the connection is available.');
-      return false;
-    }
-  }
+  function handleDealImageUpload(event){ const file=event.target.files?.[0]; if(!file)return; const reader=new FileReader(); reader.onload=e=>{ dealUploadedImageBase64=e.target.result; document.getElementById('dealImg').value=dealUploadedImageBase64; }; reader.readAsDataURL(file); }
 
   async function saveDealItem() {
     const title = document.getElementById('dealTitle').value.trim();
@@ -2015,7 +2030,7 @@
     const editIdx = parseInt(document.getElementById('editDealIndex').value);
 
     if (!title || isNaN(price)) return alert("Please enter deal title and price.");
-    const dealObj = { id: editIdx >= 0 ? deals[editIdx].id : Date.now(), title, description: desc, price, validUntil, image: img || defaultFoodImg };
+    const dealObj = { id: editIdx >= 0 ? deals[editIdx].id : Date.now(), title, description: desc, price, validUntil, image: dealUploadedImageBase64 || img || defaultFoodImg };
 
     if (editIdx >= 0) deals[editIdx] = dealObj;
     else deals.push(dealObj);
@@ -2032,7 +2047,8 @@
     document.getElementById('dealDesc').value = d.description || '';
     document.getElementById('dealPrice').value = d.price;
     document.getElementById('dealValidUntil').value = d.validUntil || '';
-    document.getElementById('dealImg').value = d.image || '';
+    document.getElementById('dealImg').value = (String(d.image||'').startsWith('data:') ? '' : (d.image || ''));
+    dealUploadedImageBase64 = String(d.image||'').startsWith('data:') ? d.image : '';
     document.getElementById('editDealIndex').value = idx;
     document.getElementById('cancelDealEdit').style.display = 'inline-block';
   }
@@ -2052,6 +2068,8 @@
     document.getElementById('dealPrice').value = '';
     document.getElementById('dealValidUntil').value = '';
     document.getElementById('dealImg').value = '';
+    const df=document.getElementById('dealImageFile'); if(df) df.value='';
+    dealUploadedImageBase64 = '';
     document.getElementById('editDealIndex').value = '-1';
     document.getElementById('cancelDealEdit').style.display = 'none';
   }
@@ -2213,7 +2231,7 @@
     const format = document.getElementById('salesDownloadFormat').value;
     if (sales.length === 0) return alert("No sales records found.");
     if (format === 'excel') {
-      let dataToExport = sales.map(s => ({ "Invoice #": s.invoiceNo, "Date": new Date(s.date).toLocaleString(), "Customer": s.customer, "Phone": s.phone, "Payment": s.paymentMethod || 'Cash', "Total (Rs.)": s.total }));
+      let dataToExport = sales.map(s => ({ "Invoice #": s.invoiceNo, "Date": new Date(s.date).toLocaleString(), "Order": saleSourceLabel(s), "Customer": s.customer, "Phone": s.phone, "Payment": s.paymentMethod || 'Cash', "Total (Rs.)": s.total }));
       let ws = XLSX.utils.json_to_sheet(dataToExport);
       let wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Sales Report");
@@ -2351,30 +2369,8 @@
     }
   }
 
-  async function restoreJSONBackup() {
-    const fileInput = document.getElementById('restoreFile');
-    if (!fileInput.files || fileInput.files.length === 0) return alert("Please select a JSON backup file.");
-    const file = fileInput.files[0];
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-      try {
-        const parsed = JSON.parse(e.target.result);
-        if (parsed.menu) { menu = parsed.menu; localStorage.setItem('cafeMenu', JSON.stringify(menu)); }
-        if (parsed.deals) { deals = parsed.deals; localStorage.setItem('cafeDeals', JSON.stringify(deals)); }
-        if (parsed.sales) { sales = parsed.sales; localStorage.setItem('cafeSales', JSON.stringify(sales)); }
-        if (parsed.inventory) { inventory = parsed.inventory; localStorage.setItem('cafeInventory', JSON.stringify(inventory)); }
-        if (parsed.users) { users = parsed.users; localStorage.setItem('cafeUsers', JSON.stringify(users)); }
-        if (parsed.completedOnlineOrders) { completedOnlineOrders = parsed.completedOnlineOrders; localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders)); }
-        if (parsed.invoiceCounter) { invoiceCounter = parsed.invoiceCounter; localStorage.setItem('cafeInvoiceCounter', invoiceCounter); }
-        await syncAllToCloud();
-        alert("✅ Database restored and synchronized successfully! Reloading...");
-        location.reload();
-      } catch (err) {
-        alert("Invalid backup file format.");
-      }
-    };
-    reader.readAsText(file);
-  }
+  async function readPOSBackupFile(file){const ext=(file.name.split('.').pop()||'').toLowerCase();if(ext==='json')return JSON.parse(await file.text());if(ext==='xlsx'){const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const sheet=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n]):[];return {menu:sheet('Menu'),deals:sheet('Deals'),inventory:sheet('Inventory'),sales:sheet('Sales'),pendingOnlineOrders:sheet('Pending Orders'),completedOnlineOrders:sheet('Completed Orders'),users:sheet('Users')};}throw new Error('Unsupported file type');}
+  async function restoreJSONBackup(){const files=[...(document.getElementById('restoreFile')?.files||[])];if(!files.length)return alert('Please select one or more JSON or Excel backup files.');if(!confirm(`Restore and MERGE ${files.length} backup file(s)? Existing data will be preserved and duplicates will be ignored.`))return;try{const backups=await Promise.all(files.map(readPOSBackupFile));const byKey=(arr,keyFn)=>{const m=new Map();for(const x of (Array.isArray(arr)?arr:[])){const k=keyFn(x);if(k&&!m.has(k))m.set(k,x)}return [...m.values()]};menu=byKey([...(menu||[]),...backups.flatMap(b=>b.menu||[])],x=>String(x.id??('name:'+x.name)).toLowerCase());deals=byKey([...(deals||[]),...backups.flatMap(b=>b.deals||[])],x=>String(x.id??('title:'+x.title)).toLowerCase());inventory=byKey([...(inventory||[]),...backups.flatMap(b=>b.inventory||[])],x=>JSON.stringify([x.name,x.qty,x.cost,x.date]));users=byKey([...(users||[]),...backups.flatMap(b=>b.users||[])],x=>String(x.username||'').toUpperCase());sales=byKey([...(sales||[]),...backups.flatMap(b=>b.sales||[])],x=>String(x.invoiceNo||''));completedOnlineOrders=byKey([...(completedOnlineOrders||[]),...backups.flatMap(b=>b.completedOnlineOrders||[])],x=>String(x.sourceOrderId??('order:'+x.orderId+':'+x.timestamp)));pendingOnlineOrders=byKey([...(pendingOnlineOrders||[]),...backups.flatMap(b=>b.pendingOnlineOrders||[])],x=>String(x.sourceOrderId??('order:'+x.orderId+':'+x.timestamp)));const allInv=sales.map(x=>numericInvoiceValue(x.invoiceNo)).concat(completedOnlineOrders.map(x=>numericInvoiceValue(x.orderId)),pendingOnlineOrders.map(x=>numericInvoiceValue(x.orderId))).filter(Number.isFinite);invoiceCounter=Math.max(1,Number(invoiceCounter)||1,...allInv.map(n=>n+1),...backups.map(b=>Number(b.invoiceCounter)||1));persistLocalState();renderMenuTable();renderMenuDropdown();renderDealsTable();renderInventoryTable();renderUsersTable();renderAllReceiptsTable();renderDashboardStats();await syncAllToCloud(true);alert(`✅ ${files.length} backup file(s) merged successfully. Invoice sequence continues from ${String(invoiceCounter).padStart(6,'0')}.`)}catch(e){alert('Restore failed. Please use JSON or Excel backups generated by this POS.')}}
 
   window.onload = initSystem;
 </script>
