@@ -1135,7 +1135,9 @@
       updateNetworkStatus(true, 'Cloud connected successfully.');
       return true;
     } catch (e) {
-      updateNetworkStatus(false, 'Cloud connection failed. POS login requires the online service.');
+      const reason = e?.message || e?.details || e?.hint || 'Unable to read cafe cloud data.';
+      updateNetworkStatus(false, `Cloud connection failed: ${reason}`);
+      console.warn('POS cloud startup read failed:', e);
       return false;
     }
   }
@@ -1787,6 +1789,30 @@
     alert(`✅ Order completed${completedOrder.tableNumber ? ` from Table ${completedOrder.tableNumber}` : ''} — Invoice #${assignedInvoiceNo}!`);
   }
 
+
+  // Writes the existing cafe_store row directly. This avoids the REST upsert
+  // conflict path for normal POS synchronization. If row id=1 is missing,
+  // create it explicitly. The database triggers remain responsible for
+  // updated_at; the browser never sends updated_at itself.
+  async function writeCafeStoreRecord(record) {
+    const updated = await db.from('cafe_store')
+      .update({ data: record })
+      .eq('id', 1)
+      .select('id, updated_at')
+      .maybeSingle();
+
+    if (updated.error) throw updated.error;
+    if (updated.data) return updated.data;
+
+    const inserted = await db.from('cafe_store')
+      .insert({ id: 1, data: record })
+      .select('id, updated_at')
+      .single();
+
+    if (inserted.error) throw inserted.error;
+    return inserted.data;
+  }
+
   async function syncAllToCloud(userAlert = false) {
     if (syncInProgress) {
       // A previous sync may be in progress. Queue another sync so the latest
@@ -1842,8 +1868,7 @@
       record.lastPosSyncAt = new Date().toISOString();
       record.livePosStatus = { online:true, updatedAt:new Date().toISOString() };
 
-      const { error: upsertError } = await db.from('cafe_store').upsert({ id: 1, data: record });
-      if (upsertError) throw upsertError;
+      await writeCafeStoreRecord(record);
 
       updateNetworkStatus(true);
       if (userAlert) alert(`✅ Cloud synchronization complete. ${pendingOnlineOrders.length} pending order(s) are in sequence.`);
@@ -1885,13 +1910,12 @@
         record.deals = Array.isArray(deals) ? deals : [];
         record.paymentMethods = Array.isArray(paymentMethods) ? paymentMethods : [];
         record.lastCatalogSyncAt = new Date().toISOString();
-        const { error: saveError } = await db.from('cafe_store').upsert({ id: 1, data: record });
-        if (saveError) throw saveError;
+        await writeCafeStoreRecord(record);
         const verify = await db.from('cafe_store').select('data').eq('id', 1).single();
         if (verify.error) throw verify.error;
         const v = verify.data?.data || {};
         if (JSON.stringify(v.menu || []) !== JSON.stringify(record.menu) || JSON.stringify(v.deals || []) !== JSON.stringify(record.deals) || JSON.stringify(v.paymentMethods || []) !== JSON.stringify(record.paymentMethods)) {
-          throw new Error('Cloud verification failed.');
+          throw new Error('Cloud verification failed: the saved Menu/Deals/Payment Methods do not match the POS copy.');
         }
         updateNetworkStatus(true);
         return true;
@@ -2039,8 +2063,12 @@
     renderMenuDropdown();
     populateAnalyticsDropdown();
     renderDashboardStats();
-    setTimeout(() => syncCatalogToCloud(false).catch(() => {}), 0);
-    alert('✅ Menu item saved. Customer site synchronization started.');
+    const synced = await syncCatalogToCloud(false);
+    if (synced) {
+      alert('✅ Menu item saved and synchronized to the customer site.');
+    } else {
+      alert('⚠️ Menu item saved on this POS, but cloud synchronization failed. Nothing was deleted. Please use Force Sync after the Supabase repair.');
+    }
   }
 
   function editMenuItem(idx) {
@@ -2060,8 +2088,12 @@
       renderMenuDropdown();
       populateAnalyticsDropdown();
       renderDashboardStats();
-      setTimeout(() => syncCatalogToCloud(false).catch(() => {}), 0);
-      alert('✅ Menu item deleted. Customer site synchronization started.');
+      const synced = await syncCatalogToCloud(false);
+      if (synced) {
+        alert('✅ Menu item deleted and synchronized to the customer site.');
+      } else {
+        alert('⚠️ Menu item deleted locally, but cloud synchronization failed. Nothing else was deleted. Please use Force Sync after the Supabase repair.');
+      }
     }
   }
 
