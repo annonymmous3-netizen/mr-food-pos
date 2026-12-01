@@ -1901,33 +1901,58 @@
       if (showAlert) alert('⚠️ Internet is required to synchronize Menu, Deals & Payment Methods.');
       return false;
     }
+
+    // IMPORTANT: catalog writes must never race with the general POS sync.
+    // Both functions write the same cafe_store JSON document. If they run at
+    // the same time, a stale syncAllToCloud() snapshot can overwrite a freshly
+    // saved Menu/Deals change. Wait for the current writer to finish, then use
+    // the same locked writer for the catalog update.
+    for (let wait = 0; wait < 40 && syncInProgress; wait++) {
+      await new Promise(r => setTimeout(r, 250));
+    }
+    if (syncInProgress) {
+      syncQueued = true;
+      if (showAlert) alert('⚠️ Cloud sync is busy. Your Menu/Deals change is saved locally and will be synchronized automatically.');
+      return false;
+    }
+
+    // Use the main locked synchronization path so Menu, Deals, Payment
+    // Methods and customer orders are written as one consistent snapshot.
+    const synced = await syncAllToCloud(false);
+    if (!synced) {
+      if (showAlert) {
+        const status = document.getElementById('networkStatus');
+        const reason = status?.title || 'The cloud synchronization did not complete.';
+        alert(`⚠️ The changes are saved on this POS, but cloud synchronization did not complete.\n\nReason: ${reason}\n\nNothing was deleted; the POS will retry automatically.`);
+      }
+      return false;
+    }
+
+    // Verify the exact catalog fields after the locked write.
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
-        if (error) throw error;
-        const record = (data && data.data) ? { ...data.data } : {};
-        record.menu = cloudSafeMenu();
-        record.deals = Array.isArray(deals) ? deals : [];
-        record.paymentMethods = Array.isArray(paymentMethods) ? paymentMethods : [];
-        record.lastCatalogSyncAt = new Date().toISOString();
-        await writeCafeStoreRecord(record);
         const verify = await db.from('cafe_store').select('data').eq('id', 1).single();
         if (verify.error) throw verify.error;
         const v = verify.data?.data || {};
-        if (JSON.stringify(v.menu || []) !== JSON.stringify(record.menu) || JSON.stringify(v.deals || []) !== JSON.stringify(record.deals) || JSON.stringify(v.paymentMethods || []) !== JSON.stringify(record.paymentMethods)) {
+        const expectedMenu = cloudSafeMenu();
+        const expectedDeals = Array.isArray(deals) ? deals : [];
+        const expectedPayments = Array.isArray(paymentMethods) ? paymentMethods : [];
+        if (JSON.stringify(v.menu || []) !== JSON.stringify(expectedMenu) ||
+            JSON.stringify(v.deals || []) !== JSON.stringify(expectedDeals) ||
+            JSON.stringify(v.paymentMethods || []) !== JSON.stringify(expectedPayments)) {
           throw new Error('Cloud verification failed: the saved Menu/Deals/Payment Methods do not match the POS copy.');
         }
         updateNetworkStatus(true);
         return true;
       } catch (e) {
         if (attempt === 3) {
-          console.warn('Catalog cloud synchronization failed:', e);
+          console.warn('Catalog cloud verification failed:', e);
           const reason = e?.message || e?.details || e?.hint || 'Unknown cloud error';
-          updateNetworkStatus(false, `Catalog sync failed: ${reason}`);
-          if (showAlert) alert(`⚠️ The changes are saved on this POS, but the cloud update failed.\n\nReason: ${reason}\n\nNothing was deleted; the POS will retry automatically.`);
+          updateNetworkStatus(false, `Catalog verification failed: ${reason}`);
+          if (showAlert) alert(`⚠️ Cloud verification failed.\n\nReason: ${reason}\n\nThe POS copy remains safe and the sync will retry automatically.`);
           return false;
         }
-        await new Promise(r => setTimeout(r, 700 * attempt));
+        await new Promise(r => setTimeout(r, 500 * attempt));
       }
     }
     return false;
@@ -2257,29 +2282,9 @@
   }
 
   async function syncDealsToCustomerSite(showAlert = false) {
-    if (!db || !navigator.onLine) {
-      if (showAlert) alert('⚠️ POS is offline. The deal was saved locally and will synchronize when internet returns.');
-      return false;
-    }
-    try {
-      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
-      if (error) throw error;
-      const record = (data && data.data) ? { ...data.data } : {};
-      record.deals = Array.isArray(deals) ? deals : [];
-      record.lastDealsSyncAt = new Date().toISOString();
-
-      const { error: upsertError } =
-        await db.from('cafe_store').upsert({ id: 1, data: record });
-      if (upsertError) throw upsertError;
-
-      updateNetworkStatus(true);
-      if (showAlert) alert('✅ Deal saved and synchronized with the customer site in real time.');
-      return true;
-    } catch (e) {
-      console.warn('Deal synchronization failed:', e);
-      if (showAlert) alert('⚠️ Deal saved in POS, but cloud synchronization failed. It will retry when the connection is available.');
-      return false;
-    }
+    // Legacy wrapper kept for compatibility with any older button/code path.
+    // All catalog synchronization now uses the single locked sync path.
+    return await syncCatalogToCloud(showAlert);
   }
 
   async function saveDealItem() {
