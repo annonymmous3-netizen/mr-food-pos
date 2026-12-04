@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MR FOOD CAFE NAVEED - POS & ERP System</title>
-  
+
   <!-- Export Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -41,50 +41,181 @@
     }
 
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: var(--bg-light); color: var(--text-dark); transition: background-color 0.2s, color 0.2s; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-light);
+      color: var(--text-dark);
+      transition: background-color 0.2s, color 0.2s;
+    }
     .view-screen { display: none; }
     .view-screen.active { display: flex; }
 
     /* Auth Screen */
-    #authContainer { min-height: 100vh; width: 100%; background: linear-gradient(135deg, var(--arctic) 0%, var(--sapphire) 100%); align-items: center; justify-content: center; padding: 20px; }
-    .auth-card { background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); width: 100%; max-width: 400px; }
+    #authContainer {
+      min-height: 100vh;
+      width: 100%;
+      background: linear-gradient(135deg, var(--arctic) 0%, var(--sapphire) 100%);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      background: var(--white);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      width: 100%;
+      max-width: 400px;
+    }
     .auth-header { text-align: center; margin-bottom: 20px; }
     .auth-header h2 { margin: 0 0 5px 0; color: var(--sapphire-dark); font-size: 22px; }
     body.night-mode .auth-header h2 { color: var(--text-dark); }
     .auth-header p { margin: 0; font-size: 13px; color: #888; }
-    .arabic-title { font-size: 20px; font-weight: bold; color: var(--sapphire-dark); text-align: center; margin-bottom: 10px; }
+    .arabic-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--sapphire-dark);
+      text-align: center;
+      margin-bottom: 10px;
+    }
     body.night-mode .arabic-title { color: #5893BE; }
 
     /* Main Layout */
-    #appContainer { flex-direction: column; height: 100vh; overflow: hidden; }
-    .top-bar { background-color: var(--sapphire); color: #FFFFFF; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; }
-    .top-bar .brand { font-weight: bold; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-    .sync-pill { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: rgba(255,255,255,0.2); font-weight: normal; }
-    .top-bar .user-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .app-viewport { display: flex; flex: 1; height: calc(100vh - 50px); overflow: hidden; }
+    #appContainer { flex-direction: column; min-height: 100vh; position: relative; }
+    .top-bar {
+      background-color: var(--sapphire);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      z-index: 30;
+      gap: 10px;
+    }
+    .top-bar-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn {
+      background: rgba(255,255,255,0.2);
+      color: #FFFFFF;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 6px;
+      width: 36px;
+      height: 36px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hamburger-btn:hover { background: rgba(255,255,255,0.3); }
+    .top-bar .brand { font-weight: bold; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.2);
+      font-weight: normal;
+    }
+    .top-bar .user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Sidebar */
-    .sidebar { width: 250px; background-color: var(--white); color: var(--text-dark); display: flex; flex-direction: column; border-right: 1px solid var(--border-color); overflow-y: auto; flex-shrink: 0; }
-    .sidebar-header { padding: 14px 18px; background-color: var(--arctic); font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+    .app-viewport {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+      position: relative;
+    }
+
+    /* Left Sidebar Panel */
+    .sidebar {
+      width: 255px;
+      background-color: var(--white);
+      color: var(--text-dark);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-color);
+      flex-shrink: 0;
+      transition: transform 0.22s ease, width 0.22s ease, margin-left 0.22s ease;
+      z-index: 25;
+    }
+    .sidebar.collapsed {
+      margin-left: -255px;
+    }
+    .sidebar-header {
+      padding: 14px 18px;
+      background-color: var(--arctic);
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     .nav-list { list-style: none; padding: 0; margin: 0; flex: 1; }
-    .nav-item { padding: 13px 18px; cursor: pointer; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; font-size: 14px; transition: 0.15s; }
+    .nav-item {
+      padding: 13px 18px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      transition: 0.15s;
+    }
     .nav-item:hover { background-color: var(--arctic); }
-    .nav-item.active { background-color: var(--arctic); font-weight: bold; border-left: 4px solid var(--sapphire-dark); }
+    .nav-item.active {
+      background-color: var(--arctic);
+      font-weight: bold;
+      border-left: 4px solid var(--sapphire-dark);
+    }
     .nav-item.hidden-role { display: none !important; }
-    .badge-count { background: var(--danger); color: #fff; font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 10px; }
+    .badge-count {
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 56px 0 0 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 20;
+    }
+    .sidebar-backdrop.active { display: block; }
 
     /* Content Area */
     .main-content { flex: 1; padding: 20px; overflow-y: auto; }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
-    .card { background: var(--white); padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border-color); }
+    .card {
+      background: var(--white);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+      border: 1px solid var(--border-color);
+    }
     .card h3 { margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; font-size: 17px; }
 
     /* Forms & Buttons */
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
     input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; background: var(--bg-light); color: var(--text-dark);
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 14px;
+      background: var(--bg-light);
+      color: var(--text-dark);
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
@@ -102,16 +233,43 @@
     /* POS Split Layout */
     .pos-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
     .pos-items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 4px; }
-    .pos-item-btn { background: var(--bg-light); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; justify-content: space-between; }
+    .pos-item-btn {
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
     .pos-item-btn:hover { border-color: var(--sapphire-dark); transform: translateY(-1px); }
     .pos-item-btn img { width: 100%; height: 70px; object-fit: cover; border-radius: 5px; margin-bottom: 6px; background: #e0eceb; }
     .pos-item-title { font-weight: bold; font-size: 13px; margin-bottom: 3px; }
     .pos-item-price { color: var(--sapphire-dark); font-weight: bold; font-size: 13px; }
     body.night-mode .pos-item-price { color: #7fb3d5; }
-    .deal-tag { display: inline-block; background: #e67e22; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; }
+    .deal-tag {
+      display: inline-block;
+      background: #e67e22;
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+    }
 
     /* Receipt Preview Box */
-    .receipt-box { background: #fff; color: #000; padding: 18px; border-radius: 8px; border: 1px dashed #999; font-family: 'Courier New', Courier, monospace; font-size: 13px; }
+    .receipt-box {
+      background: #fff;
+      color: #000;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px dashed #999;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+    }
     .receipt-center { text-align: center; }
     .receipt-line { border-top: 1px dashed #333; margin: 8px 0; }
     .receipt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -130,24 +288,70 @@
     .stat-card .stat-val { font-size: 22px; font-weight: bold; margin-top: 5px; }
 
     /* Modal */
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; z-index: 100; padding: 15px; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 15px;
+    }
     .modal-backdrop.active { display: flex; }
-    .modal-card { background: var(--white); padding: 22px; border-radius: 10px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    .modal-card {
+      background: var(--white);
+      padding: 22px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
 
     /* Thermal Print Styles */
     @media print {
       body * { visibility: hidden; }
       #printableReceiptArea, #printableReceiptArea * { visibility: visible; }
-      #printableReceiptArea { position: absolute; left: 0; top: 0; width: 76mm; margin: 0; padding: 4px; border: none; box-shadow: none; background: #fff; color: #000; }
+      #printableReceiptArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 76mm;
+        margin: 0;
+        padding: 4px;
+        border: none;
+        box-shadow: none;
+        background: #fff;
+        color: #000;
+      }
       .no-print { display: none !important; }
     }
 
+    /* Left Drawer Behavior on Mobile/Tablet */
     @media (max-width: 900px) {
       .pos-layout, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-      .app-viewport { flex-direction: column; height: auto; overflow: visible; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); }
-      .nav-list { display: flex; flex-wrap: wrap; }
-      .nav-item { flex: 1 1 auto; border-bottom: none; border-right: 1px solid var(--border-color); padding: 10px 12px; font-size: 13px; }
+      .sidebar {
+        position: fixed;
+        top: 56px;
+        left: 0;
+        bottom: 0;
+        width: 260px;
+        margin-left: 0;
+        transform: translateX(-100%);
+        box-shadow: 4px 0 16px rgba(0,0,0,0.18);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar.collapsed {
+        margin-left: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.collapsed.open {
+        transform: translateX(0);
+      }
+      .main-content { padding: 14px; }
     }
   </style>
 </head>
@@ -219,9 +423,12 @@
   <!-- MAIN APPLICATION -->
   <div id="appContainer" class="view-screen">
     <div class="top-bar">
-      <div class="brand">
-        <span>MR FOOD CAFE NAVEED</span>
-        <span id="cloudSyncBadge" class="sync-pill">Firebase: Connecting...</span>
+      <div class="top-bar-left">
+        <button class="hamburger-btn" title="Toggle Left Menu" onclick="toggleSidebar()">&#9776;</button>
+        <div class="brand">
+          <span>MR FOOD CAFE NAVEED</span>
+          <span id="cloudSyncBadge" class="sync-pill">Firebase: Connecting...</span>
+        </div>
       </div>
       <div class="user-info">
         <span id="loggedInUserLabel" style="font-size:13px;">User</span>
@@ -231,9 +438,13 @@
     </div>
 
     <div class="app-viewport">
-      <!-- Sidebar Navigation -->
-      <aside class="sidebar">
-        <div class="sidebar-header">Navigation</div>
+      <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+      <!-- Left Side Panel Navigation -->
+      <aside id="leftSidebar" class="sidebar">
+        <div class="sidebar-header">
+          <span>Navigation</span>
+        </div>
         <ul class="nav-list">
           <li class="nav-item active" onclick="switchTab('posTab', this)">POS Billing</li>
           <li class="nav-item" onclick="switchTab('onlineOrdersTab', this)">
@@ -610,7 +821,7 @@
               <h3>Cloud Backup, Restore & Factory Reset</h3>
               <p style="font-size:13px; opacity:0.85;">Download a full JSON backup of your Firebase store data or restore from a saved backup file.</p>
               <button class="btn btn-success" style="width:100%; margin-bottom:12px;" onclick="exportSalesData('json')">Download Full JSON Backup</button>
-              
+
               <div class="form-group">
                 <label>Restore From JSON Backup</label>
                 <input type="file" id="restoreFile" accept=".json">
@@ -681,7 +892,36 @@
     let isInitialOrderLoad = true;
 
     // ==========================================
-    // 3. FIREBASE REAL-TIME SYNC ENGINE
+    // 3. LEFT PANEL DRAWER & NAVIGATION
+    // ==========================================
+    function toggleSidebar() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (window.innerWidth <= 900) {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('active', sidebar.classList.contains('open'));
+      } else {
+        sidebar.classList.toggle('collapsed');
+      }
+    }
+
+    function closeSidebar() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('active');
+    }
+
+    function switchTab(tabId, navEl) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (navEl) navEl.classList.add('active');
+      if (window.innerWidth <= 900) closeSidebar();
+    }
+
+    // ==========================================
+    // 4. FIREBASE REAL-TIME SYNC ENGINE
     // ==========================================
     function setSyncStatus(text, isOk = true) {
       const el = document.getElementById('cloudSyncBadge');
@@ -715,7 +955,6 @@
     }
 
     function startRealtimeListeners() {
-      // Listen to live changes across the entire cafe_store node
       storeRef.on('value', (snapshot) => {
         const data = snapshot.val();
         setSyncStatus('Firebase: Live ✓', true);
@@ -754,7 +993,6 @@
           localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
         }
 
-        // Handle live incoming online orders + audio beep
         const incoming = Array.isArray(data.orders) ? data.orders : [];
         if (!isInitialOrderLoad && incoming.length > lastKnownOrderCount && currentUser) {
           playBeepSound();
@@ -792,7 +1030,7 @@
     }
 
     // ==========================================
-    // 4. AUTHENTICATION & USER ROLES
+    // 5. AUTHENTICATION & USER ROLES
     // ==========================================
     function checkAuthScreenState() {
       if (users.length === 0) {
@@ -834,7 +1072,6 @@
       document.getElementById('appContainer').classList.add('active');
       document.getElementById('loggedInUserLabel').textContent = `${user.fullName} (${user.role.toUpperCase()})`;
 
-      // Enforce Role Access
       document.querySelectorAll('.admin-only').forEach(el => {
         if (user.role !== 'admin') el.classList.add('hidden-role');
         else el.classList.remove('hidden-role');
@@ -846,6 +1083,7 @@
     function handleLogout() {
       currentUser = null;
       sessionStorage.removeItem('cafeActiveUser');
+      closeSidebar();
       document.getElementById('appContainer').classList.remove('active');
       document.getElementById('authContainer').classList.add('active');
       document.getElementById('loginPassword').value = '';
@@ -900,15 +1138,8 @@
     }
 
     // ==========================================
-    // 5. NAVIGATION & UI REFRESH
+    // 6. THEME & UI REFRESH
     // ==========================================
-    function switchTab(tabId, navEl) {
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      if (navEl) navEl.classList.add('active');
-    }
-
     function toggleNightMode() {
       document.body.classList.toggle('night-mode');
       localStorage.setItem('cafeNightMode', document.body.classList.contains('night-mode'));
@@ -927,7 +1158,7 @@
     }
 
     // ==========================================
-    // 6. POS BILLING & LIVE RECEIPT PREVIEW
+    // 7. POS BILLING & LIVE RECEIPT PREVIEW
     // ==========================================
     function filterPosCategory(cat) {
       posCategoryFilter = cat;
@@ -1073,7 +1304,7 @@
     }
 
     // ==========================================
-    // 7. ONLINE ORDERS PROCESSING
+    // 8. ONLINE ORDERS PROCESSING
     // ==========================================
     async function fetchOnlineOrders(manual = false) {
       try {
@@ -1175,7 +1406,7 @@
     }
 
     // ==========================================
-    // 8. MENU & DEALS MANAGEMENT
+    // 9. MENU & DEALS MANAGEMENT
     // ==========================================
     async function addMenuItem() {
       const name = document.getElementById('itemNameInput').value.trim();
@@ -1259,7 +1490,7 @@
     }
 
     // ==========================================
-    // 9. INVENTORY MANAGEMENT
+    // 10. INVENTORY MANAGEMENT
     // ==========================================
     async function saveInventoryItem() {
       const name = document.getElementById('invNameInput').value.trim();
@@ -1308,7 +1539,7 @@
     }
 
     // ==========================================
-    // 10. RECEIPTS ARCHIVE, REPORTS & EXPORTS
+    // 11. RECEIPTS ARCHIVE, REPORTS & EXPORTS
     // ==========================================
     function renderReceiptsArchive() {
       const q = (document.getElementById('receiptSearchInput').value || '').toLowerCase();
@@ -1441,7 +1672,7 @@
     }
 
     // ==========================================
-    // 11. BACKUP RESTORE & FACTORY RESET
+    // 12. BACKUP RESTORE & FACTORY RESET
     // ==========================================
     function restoreJSONBackup() {
       const fileInput = document.getElementById('restoreFile');
@@ -1494,7 +1725,7 @@
     }
 
     // ==========================================
-    // 12. SYSTEM BOOT
+    // 13. SYSTEM BOOT
     // ==========================================
     function initSystem() {
       if (localStorage.getItem('cafeNightMode') === 'true') {
