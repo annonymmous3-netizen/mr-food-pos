@@ -4,21 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MR FOOD CAFE NAVEED - POS & ERP System</title>
-
-  <!-- Export Libraries -->
+  
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-
-  <!-- Firebase App & Realtime Database SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
+  
   <style>
     :root {
       --arctic: #BCDDDC;
-      --sapphire: #7290AB;
-      --sapphire-dark: #5893BE;
+      --sapphire: #72B0AB;
+      --sapphire-dark: #58938E;
       --text-dark: #2A3B39;
       --bg-light: #F4F9F9;
       --white: #FFFFFF;
@@ -35,1712 +30,2027 @@
       --sapphire: #34495E;
       --sapphire-dark: #1F2C38;
       --text-dark: #ECF0F1;
-      --bg-light: #1A222D;
+      --bg-light: #18222D;
       --white: #243342;
       --border-color: #34495E;
     }
 
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg-light);
-      color: var(--text-dark);
-      transition: background-color 0.2s, color 0.2s;
-    }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: var(--bg-light); color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
     .view-screen { display: none; }
     .view-screen.active { display: flex; }
-
-    /* Auth Screen */
-    #authContainer {
-      min-height: 100vh;
-      width: 100%;
-      background: linear-gradient(135deg, var(--arctic) 0%, var(--sapphire) 100%);
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .auth-card {
-      background: var(--white);
-      padding: 30px;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-      width: 100%;
-      max-width: 400px;
-    }
+    #authContainer { min-height: 100vh; width: 100%; background: linear-gradient(135deg, var(--arctic) 0%, var(--sapphire) 100%); align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
+    .auth-card { background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); width: 100%; max-width: 420px; box-sizing: border-box; }
     .auth-header { text-align: center; margin-bottom: 20px; }
     .auth-header h2 { margin: 0 0 5px 0; color: var(--sapphire-dark); font-size: 22px; }
     body.night-mode .auth-header h2 { color: var(--text-dark); }
     .auth-header p { margin: 0; font-size: 13px; color: #888; }
-    .arabic-title {
-      font-size: 20px;
-      font-weight: bold;
-      color: var(--sapphire-dark);
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    body.night-mode .arabic-title { color: #5893BE; }
+    .arabic-title { font-size: 20px; font-weight: bold; color: var(--sapphire-dark); text-align: center; margin-bottom: 10px; }
+    body.night-mode .arabic-title { color: #58938E; }
 
-    /* Main Layout */
     #appContainer { flex-direction: column; min-height: 100vh; position: relative; }
-    .top-bar {
-      background-color: var(--sapphire);
-      color: #FFFFFF;
-      padding: 10px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-      z-index: 30;
-      gap: 10px;
-    }
+    .top-bar { background-color: var(--sapphire); color: #FFFFFF; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); z-index: 30; gap: 10px; flex-wrap: wrap; }
     .top-bar-left { display: flex; align-items: center; gap: 10px; }
-    .hamburger-btn {
-      background: rgba(255,255,255,0.2);
-      color: #FFFFFF;
-      border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 6px;
-      width: 36px;
-      height: 36px;
-      font-size: 20px;
-      line-height: 1;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .hamburger-btn:hover { background: rgba(255,255,255,0.3); }
-    .top-bar .brand { font-weight: bold; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .sync-pill {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.2);
-      font-weight: normal;
-    }
+    .hamburger-btn { width: auto; margin: 0; padding: 6px 11px; font-size: 18px; line-height: 1; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 5px; cursor: pointer; }
+    .top-bar .brand { font-weight: bold; font-size: 16px; }
     .top-bar .user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .app-viewport {
-      display: flex;
-      flex: 1;
-      min-height: calc(100vh - 56px);
-      position: relative;
-    }
-
-    /* Left Sidebar Panel */
-    .sidebar {
-      width: 255px;
-      background-color: var(--white);
-      color: var(--text-dark);
-      display: flex;
-      flex-direction: column;
-      border-right: 1px solid var(--border-color);
-      flex-shrink: 0;
-      transition: transform 0.22s ease, width 0.22s ease, margin-left 0.22s ease;
-      z-index: 25;
-    }
-    .sidebar.collapsed {
-      margin-left: -255px;
-    }
-    .sidebar-header {
-      padding: 14px 18px;
-      background-color: var(--arctic);
-      font-size: 12px;
-      font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .app-viewport { display: flex; flex: 1; min-height: calc(100vh - 54px); position: relative; }
+    .sidebar { width: 260px; background-color: var(--white); color: var(--text-dark); display: flex; flex-direction: column; border-right: 1px solid var(--border-color); overflow-y: auto; flex-shrink: 0; transition: transform 0.22s ease, margin-left 0.22s ease; z-index: 25; }
+    .sidebar.collapsed { margin-left: -260px; }
+    .sidebar-header { padding: 15px; background-color: var(--arctic); font-size: 13px; font-weight: bold; text-transform: uppercase; }
     .nav-list { list-style: none; padding: 0; margin: 0; flex: 1; }
-    .nav-item {
-      padding: 13px 18px;
-      cursor: pointer;
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 14px;
-      transition: 0.15s;
-    }
-    .nav-item:hover { background-color: var(--arctic); }
-    .nav-item.active {
-      background-color: var(--arctic);
-      font-weight: bold;
-      border-left: 4px solid var(--sapphire-dark);
-    }
+    .nav-item { padding: 13px 20px; cursor: pointer; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; transition: all 0.15s ease; font-size: 14px; font-weight: 500; user-select: none; }
+    .nav-item:hover { background-color: var(--arctic); color: var(--text-dark); }
+    .nav-item.active { background-color: var(--arctic); color: var(--text-dark); font-weight: bold; border-left: 4px solid var(--sapphire-dark); }
     .nav-item.hidden-role { display: none !important; }
-    .badge-count {
-      background: var(--danger);
-      color: #fff;
-      font-size: 11px;
-      font-weight: bold;
-      padding: 2px 7px;
-      border-radius: 10px;
-    }
 
-    .sidebar-backdrop {
-      display: none;
-      position: fixed;
-      inset: 56px 0 0 0;
-      background: rgba(0, 0, 0, 0.4);
-      z-index: 20;
-    }
+    .sidebar-backdrop { display: none; position: fixed; inset: 54px 0 0 0; background: rgba(0,0,0,0.45); z-index: 20; }
     .sidebar-backdrop.active { display: block; }
 
-    /* Content Area */
-    .main-content { flex: 1; padding: 20px; overflow-y: auto; }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-    .card {
-      background: var(--white);
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      margin-bottom: 20px;
-      border: 1px solid var(--border-color);
-    }
-    .card h3 { margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; font-size: 17px; }
+    .main-content { flex: 1; background-color: var(--bg-light); padding: 20px; overflow-y: auto; }
+    .panel-section { display: none; background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); }
+    .panel-section.active { display: block; }
+    .panel-title { font-size: 18px; font-weight: bold; color: var(--sapphire-dark); margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid var(--arctic); padding-bottom: 8px; }
+    body.night-mode .panel-title { color: #58938E; }
 
-    /* Forms & Buttons */
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
-    input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      font-size: 14px;
-      background: var(--bg-light);
-      color: var(--text-dark);
+    label { font-size: 13px; font-weight: bold; margin-top: 10px; display: block; color: var(--text-dark); }
+    input, select, textarea { padding: 9px 12px; margin-top: 4px; margin-bottom: 10px; width: 100%; box-sizing: border-box; border-radius: 5px; border: 1px solid var(--sapphire); font-size: 13px; outline: none; background: var(--white); color: var(--text-dark); }
+    input:focus, select:focus, textarea:focus { border-color: var(--sapphire-dark); box-shadow: 0 0 0 2px rgba(114, 176, 171, 0.2); }
+    
+    button, .btn { 
+      padding: 9px 12px; margin-top: 4px; margin-bottom: 10px; width: 100%; box-sizing: border-box; border-radius: 5px; 
+      background-color: var(--sapphire); color: #FFFFFF; font-weight: bold; border: none; cursor: pointer; 
+      transition: all 0.1s ease; box-shadow: 0 3px 6px rgba(0,0,0,0.12); user-select: none; outline: none; display: inline-block; text-align: center;
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-    .btn { padding: 9px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity 0.15s; }
-    .btn:hover { opacity: 0.9; }
-    .btn-primary { background-color: var(--sapphire-dark); color: #fff; }
-    .btn-success { background-color: var(--success); color: #fff; }
-    .btn-danger { background-color: var(--danger); color: #fff; }
-    .btn-secondary { background-color: #7f8c8d; color: #fff; }
-    .btn-excel { background-color: var(--excel-color); color: #fff; }
-    .btn-pdf { background-color: var(--pdf-color); color: #fff; }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    button:hover, .btn:hover { background-color: var(--sapphire-dark); box-shadow: 0 4px 8px rgba(0,0,0,0.18); }
+    button:active, .btn:active { transform: translateY(2px) scale(0.98); box-shadow: inset 0 2px 4px rgba(0,0,0,0.25); }
 
-    /* POS Split Layout */
-    .pos-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
-    .pos-items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 4px; }
-    .pos-item-btn {
-      background: var(--bg-light);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 10px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.15s;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .pos-item-btn:hover { border-color: var(--sapphire-dark); transform: translateY(-1px); }
-    .pos-item-btn img { width: 100%; height: 70px; object-fit: cover; border-radius: 5px; margin-bottom: 6px; background: #e0eceb; }
-    .pos-item-title { font-weight: bold; font-size: 13px; margin-bottom: 3px; }
-    .pos-item-price { color: var(--sapphire-dark); font-weight: bold; font-size: 13px; }
-    body.night-mode .pos-item-price { color: #7fb3d5; }
-    .deal-tag {
-      display: inline-block;
-      background: #e67e22;
-      color: #fff;
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin-bottom: 4px;
+    .btn-secondary { background-color: var(--arctic); color: var(--text-dark); }
+    .btn-secondary:hover { background-color: #a8cfce; }
+    .btn-danger { background-color: var(--danger); color: #FFFFFF; }
+    .btn-success { background-color: var(--success); color: #FFFFFF; }
+    .btn-sm { width: auto; padding: 4px 10px; font-size: 12px; margin: 0; }
+    
+    .pos-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+    .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 12px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 4px; width: 300px; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
+    .receipt-container * { color: #000 !important; }
+    .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
+    .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .item-table th, .item-table td { padding: 3px 0; }
+    .item-table th { border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
+    .text-center { text-align: center; } .text-right { text-align: right; } .text-left { text-align: left; }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    .data-table th, .data-table td { border: 1px solid var(--border-color); padding: 8px; text-align: left; vertical-align: middle; color: var(--text-dark); }
+    .data-table th { background-color: var(--arctic); color: var(--text-dark); }
+    .table-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc; }
+    .analytics-box { background: var(--bg-light); border: 1px solid var(--sapphire); padding: 12px; border-radius: 6px; margin-top: 15px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 14px; margin: 6px 0; }
+    .alert-box { padding: 10px; border-radius: 5px; font-size: 13px; margin-bottom: 10px; display: none; }
+    .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .alert-warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .badge-counter { background: var(--danger); color: white; border-radius: 10px; padding: 2px 7px; font-size: 11px; margin-left: 5px; }
+    
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 3000; }
+    .modal-card { background: var(--white); padding: 20px; border-radius: 8px; max-width: 380px; width: 90%; max-height: 90vh; overflow-y: auto; color: var(--text-dark); }
+
+    .mode-switch-container { display: flex; align-items: center; justify-content: space-between; background: var(--bg-light); padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px; }
+
+    @media (max-width: 900px) {
+      .pos-grid { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 54px; left: 0; bottom: 0; width: 260px; margin-left: 0; transform: translateX(-100%); box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
+      .sidebar.open, .sidebar.collapsed.open { transform: translateX(0); }
+      .sidebar.collapsed { margin-left: 0; transform: translateX(-100%); }
+      .main-content { padding: 14px; }
     }
 
-    /* Receipt Preview Box */
-    .receipt-box {
-      background: #fff;
-      color: #000;
-      padding: 18px;
-      border-radius: 8px;
-      border: 1px dashed #999;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 13px;
-    }
-    .receipt-center { text-align: center; }
-    .receipt-line { border-top: 1px dashed #333; margin: 8px 0; }
-    .receipt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .receipt-table th, .receipt-table td { text-align: left; padding: 3px 0; }
-    .receipt-table th:last-child, .receipt-table td:last-child { text-align: right; }
-
-    /* Data Tables */
-    .table-wrap { overflow-x: auto; }
-    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.data-table th, table.data-table td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
-    table.data-table th { background-color: var(--arctic); font-weight: bold; }
-
-    /* Stat Cards */
-    .stat-card { background: var(--bg-light); padding: 15px; border-radius: 8px; border-left: 4px solid var(--sapphire-dark); }
-    .stat-card .stat-label { font-size: 12px; opacity: 0.8; }
-    .stat-card .stat-val { font-size: 22px; font-weight: bold; margin-top: 5px; }
-
-    /* Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 15px;
-    }
-    .modal-backdrop.active { display: flex; }
-    .modal-card {
-      background: var(--white);
-      padding: 22px;
-      border-radius: 10px;
-      width: 100%;
-      max-width: 440px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    /* Thermal Print Styles */
     @media print {
       body * { visibility: hidden; }
-      #printableReceiptArea, #printableReceiptArea * { visibility: visible; }
-      #printableReceiptArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 76mm;
-        margin: 0;
-        padding: 4px;
-        border: none;
-        box-shadow: none;
-        background: #fff;
-        color: #000;
-      }
+      .receipt-container, .receipt-container * { visibility: visible; }
+      .receipt-container { position: absolute; left: 0; top: 0; width: 80mm !important; max-width: 80mm !important; margin: 0 !important; padding: 5px !important; border: none !important; box-shadow: none !important; font-size: 11px !important; }
       .no-print { display: none !important; }
-    }
-
-    /* Left Drawer Behavior on Mobile/Tablet */
-    @media (max-width: 900px) {
-      .pos-layout, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-      .sidebar {
-        position: fixed;
-        top: 56px;
-        left: 0;
-        bottom: 0;
-        width: 260px;
-        margin-left: 0;
-        transform: translateX(-100%);
-        box-shadow: 4px 0 16px rgba(0,0,0,0.18);
-      }
-      .sidebar.open {
-        transform: translateX(0);
-      }
-      .sidebar.collapsed {
-        margin-left: 0;
-        transform: translateX(-100%);
-      }
-      .sidebar.collapsed.open {
-        transform: translateX(0);
-      }
-      .main-content { padding: 14px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- AUTHENTICATION SCREEN -->
+  <!-- Authentication Screen -->
   <div id="authContainer" class="view-screen active">
-    <div class="auth-card">
-      <div class="arabic-title">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</div>
+    <!-- Standard Login Card -->
+    <div id="loginCard" class="auth-card">
+      <div class="arabic-title">وَاللَّهُ خَيْرُ الرَّازِقِينَ</div>
       <div class="auth-header">
         <h2>MR FOOD CAFE NAVEED</h2>
-        <p id="authSubtitle">Sign in to POS & ERP Dashboard</p>
+        <p>POS & ERP System Login</p>
       </div>
+      <div id="loginAlert" class="alert-box alert-danger"></div>
+      
+      <label>Username:</label>
+      <input type="text" id="loginUser" value="ADMIN">
+      <label>Password:</label>
+      <input type="password" id="loginPass" placeholder="Enter password (First time: 123456)" onkeydown="if(event.key==='Enter') processLogin()">
+      
+      <button class="btn" id="loginSubmitBtn" onclick="processLogin()">Login</button>
+      <div style="margin-top: 15px; text-align: center;">
+        <a href="#" onclick="showForgotModal(); return false;" style="color: var(--sapphire-dark); font-size: 12px; text-decoration: none; font-weight: bold;">Forgot Password? Reset via Master Key</a>
+      </div>
+    </div>
 
-      <!-- Login Form -->
-      <div id="loginBox">
-        <div class="form-group">
-          <label>Username</label>
-          <input type="text" id="loginUsername" placeholder="Enter username">
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="loginPassword" placeholder="Enter password">
-        </div>
-        <button class="btn btn-primary" style="width:100%; margin-top:5px;" onclick="handleLogin()">Login to System</button>
-        <div style="text-align:center; margin-top:12px;">
-          <a href="#" style="font-size:12px; color:var(--sapphire-dark);" onclick="toggleResetBox(true); return false;">Forgot Password? (Master Key Reset)</a>
-        </div>
+    <!-- Mandatory First-Time Password Setup Card -->
+    <div id="firstTimeCard" class="auth-card" style="display: none;">
+      <div class="auth-header">
+        <h2>Create New Admin Password</h2>
+        <p>First-time default login (123456) verified. Set a strong password (8+ chars, A-Z, a-z, 0-9, symbol).</p>
       </div>
+      <div id="firstTimeAlert" class="alert-box alert-danger"></div>
+      <label>Username:</label>
+      <input type="text" id="setupAdminUser" value="ADMIN" readonly style="background:#f0f0f0; color:#000;">
+      <label>New Permanent Password:</label>
+      <input type="password" id="setupNewPass" placeholder="e.g. Cafe@2026!Naveed">
+      <label>Confirm New Password:</label>
+      <input type="password" id="setupConfirmPass" placeholder="Confirm new password" onkeydown="if(event.key==='Enter') saveNewAdminPassword()">
+      <button class="btn btn-success" onclick="saveNewAdminPassword()">Save Permanent Password & Continue 🚀</button>
+    </div>
 
-      <!-- First-Time Admin Setup Form -->
-      <div id="setupAdminBox" style="display:none;">
-        <p style="font-size:13px; color:#2e7d32; background:#e8f5e9; padding:8px; border-radius:6px;">No Admin account found in cloud. Create your primary Admin account:</p>
-        <div class="form-group">
-          <label>Admin Full Name</label>
-          <input type="text" id="setupFullName" value="Naveed">
-        </div>
-        <div class="form-group">
-          <label>Admin Username</label>
-          <input type="text" id="setupUsername" placeholder="e.g. admin">
-        </div>
-        <div class="form-group">
-          <label>Admin Password</label>
-          <input type="password" id="setupPassword" placeholder="Create strong password">
-        </div>
-        <button class="btn btn-success" style="width:100%;" onclick="createInitialAdmin()">Create Admin & Launch POS</button>
+    <!-- Master Key Unlock / Reset Password Card -->
+    <div id="forgotCard" class="auth-card" style="display: none;">
+      <div class="auth-header">
+        <h2 id="masterCardHeading">Reset Password via Master Key</h2>
+        <p id="masterCardSubheading">Master Key Authorization Required</p>
       </div>
-
-      <!-- Master Key Password Reset Box -->
-      <div id="masterResetBox" style="display:none;">
-        <div class="form-group">
-          <label>Target Username</label>
-          <input type="text" id="resetTargetUser" placeholder="Username to reset">
-        </div>
-        <div class="form-group">
-          <label>Master Security Key</label>
-          <input type="password" id="resetMasterKey" placeholder="Enter Master Key">
-        </div>
-        <div class="form-group">
-          <label>New Password</label>
-          <input type="password" id="resetNewPass" placeholder="Enter new password">
-        </div>
-        <button class="btn btn-danger" style="width:100%;" onclick="handleMasterReset()">Reset Password</button>
-        <button class="btn btn-secondary" style="width:100%; margin-top:8px;" onclick="toggleResetBox(false)">Back to Login</button>
-      </div>
+      <div id="forgotAlert" class="alert-box alert-danger"></div>
+      <label>Select User Account:</label>
+      <select id="forgotUserSelect"></select>
+      <label>Master Security Password Key:</label>
+      <input type="password" id="forgotMasterKey" placeholder="Enter Master Key">
+      <label>New Strong Password:</label>
+      <input type="password" id="forgotNewPass" placeholder="8+ chars: A-Z, a-z, 0-9, symbol" onkeydown="if(event.key==='Enter') processMasterReset()">
+      <button class="btn btn-success" onclick="processMasterReset()">Unlock & Update Password</button>
+      <button class="btn btn-secondary" id="backToLoginBtn" style="margin-top: 5px;" onclick="showLoginCard()">Back to Login</button>
     </div>
   </div>
 
-  <!-- MAIN APPLICATION -->
+  <!-- Main App Container -->
   <div id="appContainer" class="view-screen">
     <div class="top-bar">
       <div class="top-bar-left">
-        <button class="hamburger-btn" title="Toggle Left Menu" onclick="toggleSidebar()">&#9776;</button>
-        <div class="brand">
-          <span>MR FOOD CAFE NAVEED</span>
-          <span id="cloudSyncBadge" class="sync-pill">Firebase: Connecting...</span>
-        </div>
+        <button class="hamburger-btn" title="Toggle Left Panel" onclick="toggleSidebar()">☰</button>
+        <div class="brand">MR FOOD CAFE NAVEED - ERP Dashboard</div>
       </div>
+      <div class="arabic-title" style="color: #fff; margin:0; font-size:15px;">وَاللَّهُ خَيْرُ الرَّازِقِينَ</div>
       <div class="user-info">
-        <span id="loggedInUserLabel" style="font-size:13px;">User</span>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;" onclick="toggleNightMode()">Theme</button>
-        <button class="btn btn-sm btn-danger" onclick="handleLogout()">Logout</button>
+        <button class="btn btn-success btn-sm" onclick="syncAllToCloud(true)">☁️ Force Sync to Customer Site</button>
+        <span id="userRoleBadge" style="font-size: 12px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 4px;">Role: Admin</span>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Logout 🔒</button>
       </div>
     </div>
 
     <div class="app-viewport">
       <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
-
-      <!-- Left Side Panel Navigation -->
-      <aside id="leftSidebar" class="sidebar">
-        <div class="sidebar-header">
-          <span>Navigation</span>
-        </div>
+      <div id="leftSidebar" class="sidebar">
+        <div class="sidebar-header">System Navigation</div>
         <ul class="nav-list">
-          <li class="nav-item active" onclick="switchTab('posTab', this)">POS Billing</li>
-          <li class="nav-item" onclick="switchTab('onlineOrdersTab', this)">
-            <span>Online Orders</span>
-            <span id="onlineOrderBadge" class="badge-count">0</span>
-          </li>
-          <li class="nav-item" onclick="switchTab('receiptsTab', this)">Receipts Archive</li>
-          <li class="nav-item admin-only" onclick="switchTab('menuTab', this)">Menu & Deals</li>
-          <li class="nav-item admin-only" onclick="switchTab('inventoryTab', this)">Inventory & Stock</li>
-          <li class="nav-item admin-only" onclick="switchTab('reportsTab', this)">Sales Reports</li>
-          <li class="nav-item admin-only" onclick="switchTab('usersTab', this)">Staff & Security</li>
+          <li class="nav-item active" id="nav-pos" onclick="switchPanel('posPanel', this)"><span>🛒 Point of Sale (POS)</span></li>
+          <li class="nav-item" id="nav-receipts" onclick="switchPanel('receiptsPanel', this)"><span>🧾 See Receipts</span></li>
+          <li class="nav-item" id="nav-online" onclick="switchPanel('onlinePanel', this)"><span>🌐 Online Orders <span id="onlineBadge" class="badge-counter" style="display:none;">0</span></span></li>
+          <li class="nav-item admin-only" id="nav-menu" onclick="switchPanel('menuPanel', this)"><span>📋 Permanent Menu</span></li>
+          <li class="nav-item admin-only" id="nav-deals" onclick="switchPanel('dealsPanel', this)"><span>🏷️ Manage Deals & Offers</span></li>
+          <li class="nav-item admin-only" id="nav-sales" onclick="switchPanel('salesPanel', this)"><span>📊 Sales & Analytics</span></li>
+          <li class="nav-item admin-only" id="nav-inventory" onclick="switchPanel('inventoryPanel', this)"><span>📦 Inventory & Stock</span></li>
+          <li class="nav-item admin-only" id="nav-users" onclick="switchPanel('usersPanel', this)"><span>👥 User Management</span></li>
+          <li class="nav-item admin-only" id="nav-backup" onclick="switchPanel('backupPanel', this)"><span>💾 Backup & Restore</span></li>
+          <li class="nav-item" id="nav-settings" onclick="switchPanel('settingsPanel', this)"><span>⚙️ Account & Settings</span></li>
         </ul>
-      </aside>
+      </div>
 
-      <!-- Main Workspace -->
-      <main class="main-content">
-
-        <!-- 1. POS BILLING TAB -->
-        <section id="posTab" class="tab-pane active">
-          <div class="pos-layout">
-            <!-- Left: Item & Deal Selector -->
-            <div class="card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
-                <h3 style="margin:0; border:none; padding:0;">Select Menu Items & Deals</h3>
-                <input type="text" id="posSearchInput" placeholder="Search item or deal..." style="max-width:220px;" oninput="renderPosGrid()">
-              </div>
-
-              <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                <button class="btn btn-sm btn-primary" onclick="filterPosCategory('ALL')">All</button>
-                <button class="btn btn-sm btn-secondary" onclick="filterPosCategory('DEALS')">Deals</button>
-                <button class="btn btn-sm btn-secondary" onclick="filterPosCategory('ITEMS')">Regular Items</button>
-              </div>
-
-              <div id="posItemsGrid" class="pos-items-grid"></div>
-            </div>
-
-            <!-- Right: Current Bill & Live Thermal Receipt Preview -->
+      <div class="main-content">
+        <div id="expiryWarning" class="alert-box alert-warning">
+          ⚠️ Your password has not been updated for 90 days or more. Please update your password in <b>Account & Settings</b>.
+        </div>
+        
+        <!-- POS Panel -->
+        <div id="posPanel" class="panel-section active">
+          <div class="panel-title">Point of Sale (Customer Order Entry)</div>
+          <div class="pos-grid">
             <div>
-              <div class="card">
-                <h3>Order Details & Payment</h3>
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Customer Name</label>
-                    <input type="text" id="customerInput" placeholder="Walk-in Customer" oninput="updateLiveReceiptHeader()">
-                  </div>
-                  <div class="form-group">
-                    <label>Customer Mobile Phone</label>
-                    <input type="text" id="customerPhoneInput" placeholder="03xx-xxxxxxx" oninput="updateLiveReceiptHeader()">
-                  </div>
+              <label>Select Item:</label>
+              <select id="menuSelect"></select>
+              <label>Quantity:</label>
+              <input type="number" id="itemQty" value="1" min="1">
+              <button class="btn" onclick="addSelectedMenuItem()">+ Add Item to Order</button>
+              <button class="btn btn-secondary" onclick="resetCurrentBill()">Clear Current Order</button>
+              <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+              <label>Customer Name:</label>
+              <input type="text" id="customerInput" value="Cash" oninput="document.getElementById('receiptCustomerName').innerText = this.value || 'Cash'">
+              <label>Customer Mobile Phone:</label>
+              <input type="text" id="customerPhoneInput" placeholder="e.g. 03001234567" value="" oninput="document.getElementById('receiptCustomerPhoneDisplay').innerText = this.value || 'N/A'">
+              <button class="btn btn-success" style="font-size: 16px; padding: 12px; margin-top: 10px;" onclick="processAndPrint()">🖨️ PRINT & COMPLETE BILL</button>
+            </div>
+            <div>
+              <div class="receipt-container" id="printableReceipt">
+                <div class="text-center">
+                  <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
+                  <p style="font-size:11px; margin:2px 0;">Contact / Jazz Cash: <span id="receiptContactPhone">03000878384</span></p>
+                  <p style="font-size:10px; margin:2px 0;">Home delivery available</p>
                 </div>
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Discount (PKR)</label>
-                    <input type="number" id="discountInput" value="0" min="0" oninput="renderCart()">
-                  </div>
-                  <div class="form-group">
-                    <label>Payment Method</label>
-                    <select id="paymentMethodSelect" onchange="updateLiveReceiptHeader()">
-                      <option value="Cash">Cash</option>
-                      <option value="JazzCash">JazzCash</option>
-                      <option value="EasyPaisa">EasyPaisa</option>
-                      <option value="Bank Transfer">Bank Transfer</option>
-                    </select>
-                  </div>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button class="btn btn-success" style="flex:1;" onclick="completeAndPrintSale()">Complete & Print Bill</button>
-                  <button class="btn btn-danger" onclick="clearCart()">Clear</button>
-                </div>
-              </div>
-
-              <!-- Live Printable Receipt -->
-              <div id="printableReceiptArea" class="receipt-box">
-                <div class="receipt-center">
-                  <div style="font-size:15px; font-weight:bold;">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</div>
-                  <div style="font-size:16px; font-weight:bold; margin-top:2px;">MR FOOD CAFE NAVEED</div>
-                  <div style="font-size:11px;">Fresh Food & Fast Service</div>
-                </div>
-                <div class="receipt-line"></div>
-                <div style="font-size:12px;">
-                  <div><strong>Invoice #:</strong> <span id="receiptInvoiceNo">000001</span></div>
-                  <div><strong>Date:</strong> <span id="receiptDateDisplay">--</span></div>
-                  <div><strong>Cashier:</strong> <span id="receiptCashierDisplay">--</span></div>
-                  <div><strong>Customer:</strong> <span id="receiptCustomerName">Walk-in Customer</span></div>
-                  <div><strong>Phone:</strong> <span id="receiptCustomerPhoneDisplay">N/A</span></div>
-                  <div><strong>Payment:</strong> <span id="receiptPaymentDisplay">Cash</span></div>
-                </div>
-                <div class="receipt-line"></div>
-                <table class="receipt-table">
+                <div class="dashed-line"></div>
+                <div class="text-center" style="font-size: 12px;">SALES PAID RECEIPT</div>
+                <div class="dashed-line"></div>
+                <table class="info-table">
+                  <tr>
+                    <td>Invoice #: <span id="invoiceNo">000001</span></td>
+                    <td class="text-right" id="currentDate"></td>
+                  </tr>
+                  <tr>
+                    <td colspan="2">Customer: <span id="receiptCustomerName">Cash</span></td>
+                  </tr>
+                  <tr>
+                    <td colspan="2">Phone: <span id="receiptCustomerPhoneDisplay">N/A</span></td>
+                  </tr>
+                </table>
+                <table class="item-table" style="margin-top:8px;">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th>Qty</th>
-                      <th>Total</th>
+                      <th class="text-left">Qty</th>
+                      <th class="text-left">Item</th>
+                      <th class="text-right">Price</th>
+                      <th class="text-right">Total</th>
+                      <th class="no-print"></th>
                     </tr>
                   </thead>
-                  <tbody id="receiptCartBody">
-                    <tr><td colspan="3" style="text-align:center; color:#777;">No items selected</td></tr>
-                  </tbody>
+                  <tbody id="itemList"></tbody>
                 </table>
-                <div class="receipt-line"></div>
-                <div style="font-size:12px;">
-                  <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><span>Rs. <span id="receiptSubtotal">0</span></span></div>
-                  <div style="display:flex; justify-content:space-between;"><span>Discount:</span><span>Rs. <span id="receiptDiscount">0</span></span></div>
-                  <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:14px; margin-top:4px;"><span>GRAND TOTAL:</span><span>Rs. <span id="receiptGrandTotal">0</span></span></div>
-                </div>
-                <div class="receipt-line"></div>
-                <div class="receipt-center" style="font-size:11px;">
-                  Thank you for dining with us!<br>Powered by MR FOOD POS
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 2. ONLINE ORDERS TAB -->
-        <section id="onlineOrdersTab" class="tab-pane">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-              <h3 style="margin:0; border:none; padding:0;">Pending Customer Online Orders (Live Firebase Sync)</h3>
-              <button class="btn btn-sm btn-primary" onclick="fetchOnlineOrders(true)">Refresh Now</button>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
+                <div class="dashed-line"></div>
+                <table class="totals-table">
                   <tr>
-                    <th>Order ID</th>
-                    <th>Time</th>
-                    <th>Customer & Phone</th>
-                    <th>Address</th>
-                    <th>Items Ordered</th>
-                    <th>Total</th>
-                    <th>Action</th>
+                    <td>Sub Total:</td>
+                    <td class="text-right" id="subTotal">0.00</td>
                   </tr>
-                </thead>
-                <tbody id="onlineOrdersTableBody">
-                  <tr><td colspan="7" style="text-align:center;">No pending online orders.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Completed Online Orders History</h3>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
                   <tr>
-                    <th>Order ID</th>
-                    <th>Invoice #</th>
-                    <th>Customer</th>
-                    <th>Phone</th>
-                    <th>Items</th>
-                    <th>Total</th>
-                    <th>Status</th>
+                    <td><b>Net Amount:</b></td>
+                    <td class="text-right"><b id="netAmount">0.00</b></td>
                   </tr>
-                </thead>
-                <tbody id="completedOnlineTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- 3. RECEIPTS ARCHIVE TAB -->
-        <section id="receiptsTab" class="tab-pane">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-              <h3 style="margin:0; border:none; padding:0;">Saved Sales & Receipts Archive</h3>
-              <input type="text" id="receiptSearchInput" placeholder="Search invoice, customer, phone..." style="max-width:260px;" oninput="renderReceiptsArchive()">
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Invoice #</th>
-                    <th>Date & Time</th>
-                    <th>Type</th>
-                    <th>Customer</th>
-                    <th>Phone</th>
-                    <th>Payment</th>
-                    <th>Total (PKR)</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="receiptsArchiveBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. MENU & DEALS MANAGEMENT TAB -->
-        <section id="menuTab" class="tab-pane">
-          <div class="grid-2">
-            <!-- Add Menu Item -->
-            <div class="card">
-              <h3>Add New Menu Item</h3>
-              <div class="form-group">
-                <label>Item Name</label>
-                <input type="text" id="itemNameInput" placeholder="e.g. Zinger Burger">
-              </div>
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Category</label>
-                  <input type="text" id="itemCategoryInput" placeholder="e.g. Burgers, BBQ, Drinks">
-                </div>
-                <div class="form-group">
-                  <label>Price (PKR)</label>
-                  <input type="number" id="itemPriceInput" placeholder="e.g. 450">
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Image URL (Optional)</label>
-                <input type="text" id="itemImageInput" placeholder="https://example.com/burger.jpg">
-              </div>
-              <button class="btn btn-primary" style="width:100%;" onclick="addMenuItem()">Save Item & Sync to Customer App</button>
-            </div>
-
-            <!-- Add Promotional Deal -->
-            <div class="card">
-              <h3>Create Special Deal</h3>
-              <div class="form-group">
-                <label>Deal Title</label>
-                <input type="text" id="dealTitleInput" placeholder="e.g. Family Feast Deal 1">
-              </div>
-              <div class="form-group">
-                <label>Deal Description / Included Items</label>
-                <input type="text" id="dealDescInput" placeholder="e.g. 2 Zinger Burgers + 1 Large Fries + 1.5L Drink">
-              </div>
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Deal Price (PKR)</label>
-                  <input type="number" id="dealPriceInput" placeholder="e.g. 1250">
-                </div>
-                <div class="form-group">
-                  <label>Deal Image URL (Optional)</label>
-                  <input type="text" id="dealImageInput" placeholder="https://example.com/deal.jpg">
-                </div>
-              </div>
-              <button class="btn btn-success" style="width:100%;" onclick="addDealItem()">Publish Deal & Sync to Customer App</button>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card">
-              <h3>Active Menu Items (<span id="menuCountLabel">0</span>)</h3>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Action</th></tr></thead>
-                  <tbody id="menuListTableBody"></tbody>
                 </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <h3>Active Deals (<span id="dealsCountLabel">0</span>)</h3>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead><tr><th>Title</th><th>Details</th><th>Price</th><th>Action</th></tr></thead>
-                  <tbody id="dealsListTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 5. INVENTORY & STOCK TAB -->
-        <section id="inventoryTab" class="tab-pane">
-          <div class="card">
-            <h3>Add Stock / Raw Material Purchase</h3>
-            <div class="grid-4">
-              <div class="form-group">
-                <label>Ingredient / Stock Name</label>
-                <input type="text" id="invNameInput" placeholder="e.g. Chicken Breast (kg)">
-              </div>
-              <div class="form-group">
-                <label>Quantity</label>
-                <input type="number" id="invQtyInput" placeholder="e.g. 20">
-              </div>
-              <div class="form-group">
-                <label>Unit Cost (PKR)</label>
-                <input type="number" id="invCostInput" placeholder="e.g. 650">
-              </div>
-              <div class="form-group" style="display:flex; align-items:flex-end;">
-                <button class="btn btn-primary" style="width:100%;" onclick="saveInventoryItem()">Save Stock Item</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Current Inventory Ledger</h3>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr><th>Item Name</th><th>Quantity</th><th>Unit Cost</th><th>Total Value</th><th>Updated</th><th>Action</th></tr>
-                </thead>
-                <tbody id="inventoryTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- 6. SALES REPORTS & EXPORTS TAB -->
-        <section id="reportsTab" class="tab-pane">
-          <div class="card">
-            <h3>Sales Analytics & Export</h3>
-            <div class="grid-3" style="margin-bottom:15px;">
-              <div class="form-group">
-                <label>From Date</label>
-                <input type="date" id="reportFromDate" onchange="renderReports()">
-              </div>
-              <div class="form-group">
-                <label>To Date</label>
-                <input type="date" id="reportToDate" onchange="renderReports()">
-              </div>
-              <div class="form-group" style="display:flex; align-items:flex-end; gap:8px;">
-                <button class="btn btn-excel" style="flex:1;" onclick="exportSalesData('excel')">Export Excel</button>
-                <button class="btn btn-pdf" style="flex:1;" onclick="exportSalesData('pdf')">Export PDF</button>
-              </div>
-            </div>
-
-            <div class="grid-3">
-              <div class="stat-card">
-                <div class="stat-label">Total Orders</div>
-                <div class="stat-val" id="repTotalOrders">0</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">Gross Revenue (PKR)</div>
-                <div class="stat-val" id="repTotalRevenue">Rs. 0</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">Inventory Expense (PKR)</div>
-                <div class="stat-val" id="repTotalExpense">Rs. 0</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 7. USERS, BACKUP & SECURITY TAB -->
-        <section id="usersTab" class="tab-pane">
-          <div class="grid-2">
-            <div class="card">
-              <h3>Add Cashier / Staff Account</h3>
-              <div class="form-group">
-                <label>Full Name</label>
-                <input type="text" id="newStaffName" placeholder="e.g. Ali Cashier">
-              </div>
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Username</label>
-                  <input type="text" id="newStaffUser" placeholder="e.g. cashier1">
-                </div>
-                <div class="form-group">
-                  <label>Password</label>
-                  <input type="password" id="newStaffPass" placeholder="Password">
+                <div class="dashed-line"></div>
+                <div class="text-center" style="font-size: 10px; margin-top: 10px;">
+                  <p style="margin:2px 0;">Your trust is our success</p>
+                  <p style="margin:2px 0;">📍 Bhiria Road Sindh, Pakistan</p>
                 </div>
               </div>
-              <div class="form-group">
-                <label>Role</label>
-                <select id="newStaffRole">
-                  <option value="cashier">Cashier (POS & Online Orders Only)</option>
-                  <option value="admin">Admin (Full Access)</option>
+            </div>
+          </div>
+        </div>
+
+        <!-- See Receipts Panel -->
+        <div id="receiptsPanel" class="panel-section">
+          <div class="panel-title">All Receipts Archive (Manual & Online)</div>
+          <div style="background: var(--bg-light); padding: 15px; border-radius: 6px; border: 1px solid var(--sapphire); margin-bottom: 15px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: flex-end;">
+              <div>
+                <label>Select Period Filter:</label>
+                <select id="receiptsPeriodFilter" onchange="toggleReceiptsCustomDate()">
+                  <option value="all">All Time</option>
+                  <option value="today">Today</option>
+                  <option value="week">This Week</option>
+                  <option value="month">This Month</option>
+                  <option value="custom">Custom Date Range</option>
                 </select>
               </div>
-              <button class="btn btn-primary" style="width:100%;" onclick="addStaffUser()">Create User Account</button>
-
-              <h4 style="margin-top:20px; margin-bottom:8px;">Registered Users</h4>
-              <table class="data-table">
-                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Action</th></tr></thead>
-                <tbody id="usersTableBody"></tbody>
-              </table>
-            </div>
-
-            <div class="card">
-              <h3>Cloud Backup, Restore & Factory Reset</h3>
-              <p style="font-size:13px; opacity:0.85;">Download a full JSON backup of your Firebase store data or restore from a saved backup file.</p>
-              <button class="btn btn-success" style="width:100%; margin-bottom:12px;" onclick="exportSalesData('json')">Download Full JSON Backup</button>
-
-              <div class="form-group">
-                <label>Restore From JSON Backup</label>
-                <input type="file" id="restoreFile" accept=".json">
+              <div id="receiptsCustomDateRange" style="display: none;">
+                <label>From Date:</label>
+                <input type="date" id="receiptsStartDate">
+                <label>To Date:</label>
+                <input type="date" id="receiptsEndDate">
               </div>
-              <button class="btn btn-primary" style="width:100%; margin-bottom:25px;" onclick="restoreJSONBackup()">Restore & Sync to Firebase</button>
-
-              <div style="border-top:2px solid var(--danger); padding-top:15px;">
-                <h4 style="color:var(--danger); margin:0 0 8px 0;">Danger Zone: Factory Reset</h4>
-                <p style="font-size:12px;">Wipes all menu items, deals, orders, sales, and inventory from both local storage and Firebase.</p>
-                <button class="btn btn-danger" style="width:100%;" onclick="triggerWebsiteReset()">Factory Reset All Store Data</button>
+              <div>
+                <label>Search (Invoice #, Name, Mobile):</label>
+                <input type="text" id="receiptsSearchInput" placeholder="Enter Invoice, Name, or Phone...">
+              </div>
+              <div>
+                <button class="btn" style="height: 38px;" onclick="renderAllReceiptsTable()">🔍 Search Receipts</button>
               </div>
             </div>
           </div>
-        </section>
 
-      </main>
-    </div>
-  </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Invoice / Order #</th>
+                <th>Date & Time</th>
+                <th>Customer Name</th>
+                <th>Mobile Phone</th>
+                <th>Total (Rs.)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="allReceiptsTableBody">
+              <tr><td colspan="6" class="text-center">No receipts found.</td></tr>
+            </tbody>
+          </table>
+        </div>
 
-  <!-- RECEIPT VIEWER MODAL -->
-  <div id="receiptModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div id="modalReceiptContent"></div>
-      <div style="display:flex; gap:10px; margin-top:15px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="reprintModalReceipt()">Print Receipt</button>
-        <button class="btn btn-secondary" style="flex:1;" onclick="closeReceiptModal()">Close</button>
+        <!-- Online Orders Panel -->
+        <div id="onlinePanel" class="panel-section">
+          <div class="panel-title">Online Orders Management</div>
+          <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap;">
+            <button class="btn btn-sm" id="btnOnlineTabPending" onclick="switchOnlineTab('pending')">📥 Pending Incoming Orders</button>
+            <button class="btn btn-sm btn-secondary" id="btnOnlineTabCompleted" onclick="switchOnlineTab('completed')">✅ Completed Orders Archive</button>
+            <button class="btn btn-sm btn-secondary" onclick="fetchOnlineOrders(true)">🔄 Refresh Orders</button>
+            <div style="flex: 1; min-width: 220px; max-width: 350px; margin-left: auto;">
+              <input type="text" id="onlineSearchInput" placeholder="Search orders by Name, Mobile, Order #" oninput="filterOnlineOrders()" style="margin: 0; padding: 6px 10px;">
+            </div>
+          </div>
+
+          <div id="onlinePendingSubPanel">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order#</th>
+                  <th>Time</th>
+                  <th>Customer</th>
+                  <th>Phone / Address</th>
+                  <th>Items Ordered</th>
+                  <th>Total (Rs.)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="onlineOrdersTableBody">
+                <tr><td colspan="7" class="text-center">No pending online orders at this moment. Click Refresh Orders.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="onlineCompletedSubPanel" style="display: none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order#</th>
+                  <th>Completed Date & Time</th>
+                  <th>Customer Name</th>
+                  <th>Mobile Phone</th>
+                  <th>Items</th>
+                  <th>Total (Rs.)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="completedOrdersTableBody">
+                <tr><td colspan="7" class="text-center">No completed orders found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Menu Manager Panel -->
+        <div id="menuPanel" class="panel-section admin-only">
+          <div class="panel-title">Permanent Menu Manager</div>
+          <div style="max-width: 500px;">
+            <input type="hidden" id="editMenuIndex" value="-1">
+            <label>Item Name:</label>
+            <input type="text" id="newMenuName" placeholder="e.g. Zinger Burger">
+            <label>Item Price (Rs.):</label>
+            <input type="number" id="newMenuPrice" placeholder="e.g. 300">
+            <label>Image Path / URL:</label>
+            <input type="text" id="newMenuImg" placeholder="images/zinger.webp or https://...">
+            <label>Or Upload Small Photo from Device (Auto-compressed):</label>
+            <input type="file" id="menuImageFile" accept="image/*" onchange="handleMenuImageUpload(event)" style="padding:6px; background:var(--white);">
+            <button class="btn btn-success" onclick="saveMenuItem()">Save Item to Menu</button>
+            <button class="btn btn-secondary" id="cancelMenuEdit" style="display:none;" onclick="resetMenuForm()">Cancel Edit</button>
+          </div>
+          <h4 style="margin-top: 25px;">Current Menu Items</h4>
+          <table class="data-table">
+            <thead>
+              <tr><th>Image</th><th>Item Name</th><th>Price (Rs.)</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="menuTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Deals & Offers Manager Panel -->
+        <div id="dealsPanel" class="panel-section admin-only">
+          <div class="panel-title">Manage Special Deals & Offers (Synced to Customers)</div>
+          <div style="max-width: 500px;">
+            <input type="hidden" id="editDealIndex" value="-1">
+            <label>Deal Title:</label>
+            <input type="text" id="dealTitle" placeholder="e.g. Family Super Deal">
+            <label>Deal Description:</label>
+            <textarea id="dealDesc" placeholder="2 Zingers + 1 Large Fries + 1.5L Drink" rows="2"></textarea>
+            <label>Deal Price (Rs.):</label>
+            <input type="number" id="dealPrice" placeholder="e.g. 750">
+            <label>Valid Until (Expiry Date):</label>
+            <input type="date" id="dealValidUntil">
+            <label>Deal Image URL / Path:</label>
+            <input type="text" id="dealImg" placeholder="images/deal1.webp or https://...">
+            <button class="btn btn-success" onclick="saveDealItem()">Publish / Update Deal</button>
+            <button class="btn btn-secondary" id="cancelDealEdit" style="display:none;" onclick="resetDealForm()">Cancel Edit</button>
+          </div>
+          <h4 style="margin-top: 25px;">Active Deals & Offers</h4>
+          <table class="data-table">
+            <thead>
+              <tr><th>Image</th><th>Title & Description</th><th>Price</th><th>Valid Until</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="dealsTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Sales Analytics Panel -->
+        <div id="salesPanel" class="panel-section admin-only">
+          <div class="panel-title">Sales & Financial Analytics</div>
+          <div style="max-width: 500px;">
+            <label>Select View Period:</label>
+            <select id="timeFilter" onchange="toggleCustomDate()">
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="year">This Year</option>
+              <option value="custom">Custom Date Range</option>
+            </select>
+            <div id="customDateRange" style="display: none;">
+              <label>From Date:</label>
+              <input type="date" id="startDate">
+              <label>To Date:</label>
+              <input type="date" id="endDate">
+            </div>
+            <label>Filter By Specific Item:</label>
+            <select id="analyticsItemSelect">
+              <option value="all">-- All Items Combined --</option>
+            </select>
+            <button class="btn" onclick="updateAnalytics()">Calculate Total Earnings</button>
+            
+            <label style="margin-top: 15px;">Download Sales Report Format:</label>
+            <select id="salesDownloadFormat">
+              <option value="excel">Excel (.xlsx)</option>
+              <option value="pdf">PDF (.pdf)</option>
+              <option value="word">Word (.doc)</option>
+            </select>
+            <button class="btn btn-success" style="margin-top: 5px;" onclick="downloadSalesSelectedFormat()">📥 Download Sales Report</button>
+          </div>
+          <div class="analytics-box" style="max-width: 500px;">
+            <div class="stat-row" id="statQtyRow" style="display:none;">
+              <span>Total Units Sold:</span>
+              <strong id="statQty">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>Total Revenue:</span>
+              <strong>Rs. <span id="statEarnings">0.00</span></strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inventory Panel -->
+        <div id="inventoryPanel" class="panel-section admin-only">
+          <div class="panel-title">Manual Inventory & Purchase Manager</div>
+          <div style="max-width: 500px;">
+            <label>Item / Ingredient Name:</label>
+            <input type="text" id="invItemName" placeholder="e.g. Chicken Buns">
+            <label>Stock Quantity / Weight / Litre:</label>
+            <input type="text" id="invQty" placeholder="e.g. 50 kg or 20 packets or 5 L">
+            <label>Unit Cost (Rs.):</label>
+            <input type="number" id="invCost" placeholder="e.g. 25">
+            <label>Purchase / Stock Date (Select past date if missed):</label>
+            <input type="date" id="invItemDate">
+            <button class="btn btn-success" onclick="saveInventoryItem()">Save Stock Item</button>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+            <label>Select Period for Download:</label>
+            <select id="inventoryPeriodFilter" onchange="toggleInventoryCustomDate()">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="custom">Custom Date Range</option>
+            </select>
+            <div id="inventoryCustomDateRange" style="display: none;">
+              <label>From Date:</label>
+              <input type="date" id="inventoryStartDate">
+              <label>To Date:</label>
+              <input type="date" id="inventoryEndDate">
+            </div>
+
+            <label style="margin-top: 15px;">Download Purchase Details Format:</label>
+            <select id="inventoryDownloadFormat">
+              <option value="excel">Excel (.xlsx)</option>
+              <option value="pdf">PDF (.pdf)</option>
+              <option value="word">Word (.doc)</option>
+            </select>
+            <button class="btn btn-success" style="margin-top: 5px;" onclick="downloadInventorySelectedFormat()">📥 Download Purchase Details</button>
+          </div>
+          <table class="data-table" style="margin-top:20px;">
+            <thead>
+              <tr><th>Item Name</th><th>Stock Qty/Wt/Litre</th><th>Unit Cost</th><th>Total Value</th><th>Date Added</th><th>Action</th></tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- User Management Panel -->
+        <div id="usersPanel" class="panel-section admin-only">
+          <div class="panel-title">User Account Management</div>
+          <div style="max-width: 500px;">
+            <label>New Username:</label>
+            <input type="text" id="newUsername" placeholder="e.g. cashier1">
+            <label>New Password:</label>
+            <input type="password" id="newUserPass" placeholder="8+ chars: Uppercase, lowercase, number, symbol">
+            <label>Role:</label>
+            <select id="newUserRole">
+              <option value="Cashier">Cashier</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <button class="btn btn-success" onclick="createNewUserAccount()">Create User Account</button>
+          </div>
+          <table class="data-table" style="margin-top: 20px;">
+            <thead>
+              <tr><th>Username</th><th>Role</th><th>Last Password Update</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Backup & Restore Panel -->
+        <div id="backupPanel" class="panel-section admin-only">
+          <div class="panel-title">Backup & Restore System Data</div>
+          <div style="max-width: 500px; background: var(--bg-light); padding: 15px; border-radius: 6px; border: 1px solid var(--sapphire);">
+            <label>Select Backup Format:</label>
+            <select id="backupFormatSelect">
+              <option value="json">JSON Database File (.json)</option>
+              <option value="excel">Excel (.xlsx)</option>
+            </select>
+            <label>Select Backup Period:</label>
+            <select id="backupPeriodSelect" onchange="toggleBackupCustomDate()">
+              <option value="all">All Time Data</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="custom">Custom Date Range</option>
+            </select>
+            <div id="backupCustomDateRange" style="display: none;">
+              <label>From Date:</label>
+              <input type="date" id="backupStartDate">
+              <label>To Date:</label>
+              <input type="date" id="backupEndDate">
+            </div>
+            <button class="btn btn-success" style="margin-top: 10px;" onclick="downloadSelectedBackup()">💾 Download Backup File</button>
+          </div>
+
+          <label style="margin-top:20px;">Restore from JSON Backup File:</label>
+          <input type="file" id="restoreFile" accept=".json" style="padding:6px;">
+          <button class="btn btn-danger" onclick="restoreJSONBackup()">Restore Database</button>
+
+          <hr style="margin: 30px 0; border: 0; border-top: 2px dashed var(--danger);">
+          <h4 style="color: var(--danger);">Danger Zone (Archive & Reset Database)</h4>
+          <p style="font-size:12px; color:#666;">Tip: Download your backup first, then reset old sales/orders to keep cloud storage tiny and fast.</p>
+          <button class="btn btn-danger" onclick="triggerWebsiteReset()">⚠️ Factory Reset Website</button>
+        </div>
+
+        <!-- Account & Settings Panel -->
+        <div id="settingsPanel" class="panel-section">
+          <div class="panel-title">Account & Preferences</div>
+          
+          <div style="max-width: 420px;">
+            <h4>Display Theme Mode</h4>
+            <div class="mode-switch-container">
+              <span><b>System Display Theme:</b></span>
+              <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleDisplayTheme()" style="width:auto;">☀️ Day Mode</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+
+            <h4>Change Current User Password</h4>
+            <label>Current Password:</label>
+            <input type="password" id="currentPassInput">
+            <label>New Password (8+ chars: uppercase, lowercase, number, symbol):</label>
+            <input type="password" id="newPassInput" placeholder="e.g. New@2026!Pass">
+            <button class="btn btn-success" onclick="changeMyPassword()">Update Permanent Password</button>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
 
-  <script>
-    // ==========================================
-    // 1. FIREBASE REALTIME DATABASE CONFIG
-    // ==========================================
-    const firebaseConfig = {
-      apiKey: "AIzaSyBoVuF0guRu-D4J_wAqbcOANTIQW_jZITA",
-      authDomain: "mr-food-cafe-naveed.firebaseapp.com",
-      databaseURL: "https://mr-food-cafe-naveed-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "mr-food-cafe-naveed",
-      storageBucket: "mr-food-cafe-naveed.firebasestorage.app",
-      messagingSenderId: "595937096645",
-      appId: "1:595937096645:web:054c3d145130dd342b11ac",
-      measurementId: "G-MQ07D64WNW"
-    };
+  <!-- View Receipt Modal -->
+  <div id="viewReceiptModal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin:0; color:var(--sapphire-dark);">Receipt Viewer</h3>
+        <button class="btn btn-danger btn-sm" onclick="closeReceiptModal()">✕ Close</button>
+      </div>
+      <div id="modalReceiptContent" style="display: flex; justify-content: center;"></div>
+      <div style="margin-top: 15px; text-align: center;">
+        <button class="btn btn-success" onclick="reprintModalReceipt()">🖨️ Reprinting Receipt</button>
+      </div>
+    </div>
+  </div>
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-    const storeRef = db.ref('cafe_store');
+<script>
+  // ── FIREBASE REALTIME DATABASE CONFIGURATION (SINGAPORE REGION) ──
+  const FIREBASE_DB_URL = 'https://mr-food-cafe-naveed-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-    const MASTER_SECURITY_KEY = "NaveedCafe2026!";
+  // ── MASTER KEY FOR RESETTING PASSWORD OR UNLOCKING AFTER 5 WRONG ATTEMPTS ──
+  const MASTER_KEY = 'NaveedCafe2026!';
+  const MAX_WRONG_ATTEMPTS = 5;
 
-    // ==========================================
-    // 2. APPLICATION STATE
-    // ==========================================
-    let users = JSON.parse(localStorage.getItem('cafeUsers')) || [];
-    let menu = JSON.parse(localStorage.getItem('cafeMenu')) || [];
-    let deals = JSON.parse(localStorage.getItem('cafeDeals')) || [];
-    let sales = JSON.parse(localStorage.getItem('cafeSales')) || [];
-    let inventory = JSON.parse(localStorage.getItem('cafeInventory')) || [];
-    let pendingOnlineOrders = JSON.parse(localStorage.getItem('cafePendingOrders')) || [];
-    let completedOnlineOrders = JSON.parse(localStorage.getItem('cafeCompletedOrders')) || [];
-    let invoiceCounter = parseInt(localStorage.getItem('cafeInvoiceCounter')) || 1;
+  const defaultFoodImg = 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=150';
 
-    let currentUser = null;
-    let cart = [];
-    let posCategoryFilter = 'ALL';
-    let lastKnownOrderCount = -1;
-    let isInitialOrderLoad = true;
+  let currentUser = null;
+  let currentModalReceiptObj = null;
+  let onlinePollTimer = null;
 
-    // ==========================================
-    // 3. LEFT PANEL DRAWER & NAVIGATION
-    // ==========================================
-    function toggleSidebar() {
-      const sidebar = document.getElementById('leftSidebar');
-      const backdrop = document.getElementById('sidebarBackdrop');
-      if (window.innerWidth <= 900) {
-        sidebar.classList.toggle('open');
-        backdrop.classList.toggle('active', sidebar.classList.contains('open'));
-      } else {
-        sidebar.classList.toggle('collapsed');
-      }
+  let users = JSON.parse(localStorage.getItem('cafeUsers')) || [
+    { username: 'ADMIN', pass: '123456', role: 'Admin', isFirstTime: true, failedAttempts: 0, isLocked: false, lastUpdated: new Date().toISOString() }
+  ];
+
+  let menu = JSON.parse(localStorage.getItem('cafeMenu')) || [
+    { id: 1, name: "Zinger Burger", price: 300, image: "" },
+    { id: 2, name: "Chicken Burger", price: 250, image: "" },
+    { id: 3, name: "Club Sandwich", price: 320, image: "" },
+    { id: 4, name: "Fries Large", price: 150, image: "" },
+    { id: 5, name: "Cold Drink 1.5L", price: 180, image: "" }
+  ];
+  let deals = JSON.parse(localStorage.getItem('cafeDeals')) || [];
+  let inventory = JSON.parse(localStorage.getItem('cafeInventory')) || [];
+  let sales = JSON.parse(localStorage.getItem('cafeSales')) || [];
+  let completedOnlineOrders = JSON.parse(localStorage.getItem('cafeCompletedOrders')) || [];
+  let pendingOnlineOrders = [];
+  let contactPhone = '03000878384';
+  let currentBill = [];
+  let invoiceCounter = parseInt(localStorage.getItem('cafeInvoiceCounter') || '1', 10);
+
+  // ── LEFT SIDEBAR TOGGLE ──
+  function toggleSidebar() {
+    const sidebar = document.getElementById('leftSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (window.innerWidth <= 900) {
+      sidebar.classList.toggle('open');
+      backdrop.classList.toggle('active', sidebar.classList.contains('open'));
+    } else {
+      sidebar.classList.toggle('collapsed');
     }
+  }
 
-    function closeSidebar() {
-      const sidebar = document.getElementById('leftSidebar');
-      const backdrop = document.getElementById('sidebarBackdrop');
-      sidebar.classList.remove('open');
-      backdrop.classList.remove('active');
+  function closeSidebar() {
+    const sidebar = document.getElementById('leftSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('active');
+  }
+
+  // ── DAY / NIGHT MODE CONTROLLER ──
+  function initDisplayTheme() {
+    const savedTheme = localStorage.getItem('cafeTheme') || 'day';
+    if (savedTheme === 'night') {
+      document.body.classList.add('night-mode');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.innerText = '🌙 Night Mode';
     }
+  }
 
-    function switchTab(tabId, navEl) {
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      if (navEl) navEl.classList.add('active');
-      if (window.innerWidth <= 900) closeSidebar();
-    }
+  function toggleDisplayTheme() {
+    const isNight = document.body.classList.toggle('night-mode');
+    const newTheme = isNight ? 'night' : 'day';
+    localStorage.setItem('cafeTheme', newTheme);
+    document.getElementById('themeToggleBtn').innerText = isNight ? '🌙 Night Mode' : '☀️ Day Mode';
+  }
 
-    // ==========================================
-    // 4. FIREBASE REAL-TIME SYNC ENGINE
-    // ==========================================
-    function setSyncStatus(text, isOk = true) {
-      const el = document.getElementById('cloudSyncBadge');
-      if (!el) return;
-      el.textContent = text;
-      el.style.background = isOk ? 'rgba(46, 204, 113, 0.35)' : 'rgba(231, 76, 60, 0.45)';
-    }
+  // Strong password check: 8+ chars, uppercase, lowercase, number, and symbol
+  function validateStrongPassword(pass) {
+    const hasUpper = /[A-Z]/.test(pass);
+    const hasLower = /[a-z]/.test(pass);
+    const hasNum = /\d/.test(pass);
+    const hasSym = /[^\w\s]/.test(pass);
+    return hasUpper && hasLower && hasNum && hasSym && pass.length >= 8;
+  }
 
-    async function syncAllToCloud(showAlert = false) {
-      try {
-        setSyncStatus('Firebase: Saving...', true);
-        const payload = {
-          menu: menu,
-          deals: deals,
-          orders: pendingOnlineOrders,
-          completedOrders: completedOnlineOrders,
-          sales: sales,
-          inventory: inventory,
-          users: users,
-          invoiceCounter: invoiceCounter,
-          lastUpdated: new Date().toISOString()
-        };
-        await storeRef.set(payload);
-        setSyncStatus('Firebase: Synced ✓', true);
-        if (showAlert) alert('Synced to Firebase Realtime Database!');
-      } catch (err) {
-        console.error('Firebase Save Error:', err);
-        setSyncStatus('Firebase: Sync Error!', false);
-        alert('Firebase Error: ' + err.message);
-      }
-    }
-
-    function startRealtimeListeners() {
-      storeRef.on('value', (snapshot) => {
-        const data = snapshot.val();
-        setSyncStatus('Firebase: Live ✓', true);
-
-        if (!data) {
-          checkAuthScreenState();
-          return;
-        }
-
-        if (Array.isArray(data.users)) {
-          users = data.users;
+  // ── CROSS-DEVICE USER & ERP CLOUD SYNC ──
+  async function fetchUsersFromCloud() {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/erp/users.json`);
+      if (res.ok) {
+        const cloudUsers = await res.json();
+        if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+          users = cloudUsers;
           localStorage.setItem('cafeUsers', JSON.stringify(users));
         }
-        if (Array.isArray(data.menu)) {
-          menu = data.menu;
-          localStorage.setItem('cafeMenu', JSON.stringify(menu));
-        }
-        if (Array.isArray(data.deals)) {
-          deals = data.deals;
-          localStorage.setItem('cafeDeals', JSON.stringify(deals));
-        }
-        if (Array.isArray(data.sales)) {
-          sales = data.sales;
-          localStorage.setItem('cafeSales', JSON.stringify(sales));
-        }
-        if (Array.isArray(data.inventory)) {
-          inventory = data.inventory;
-          localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-        }
-        if (Array.isArray(data.completedOrders)) {
-          completedOnlineOrders = data.completedOrders;
-          localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
-        }
-        if (typeof data.invoiceCounter === 'number') {
-          invoiceCounter = data.invoiceCounter;
-          localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-        }
+      }
+    } catch (e) {}
+  }
 
-        const incoming = Array.isArray(data.orders) ? data.orders : [];
-        if (!isInitialOrderLoad && incoming.length > lastKnownOrderCount && currentUser) {
-          playBeepSound();
-        }
-        lastKnownOrderCount = incoming.length;
-        isInitialOrderLoad = false;
-
-        pendingOnlineOrders = incoming;
-        localStorage.setItem('cafePendingOrders', JSON.stringify(pendingOnlineOrders));
-
-        if (!currentUser) {
-          checkAuthScreenState();
-        } else {
-          refreshAllUI();
-        }
-      }, (error) => {
-        console.error('Firebase Listener Error:', error);
-        setSyncStatus('Firebase: Disconnected', false);
+  async function saveUsersToCloud() {
+    localStorage.setItem('cafeUsers', JSON.stringify(users));
+    try {
+      await fetch(`${FIREBASE_DB_URL}/erp/users.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(users)
       });
+    } catch (e) {}
+  }
+
+  async function fetchCloudDataOnStart() {
+    try {
+      const [erpRes, publicRes] = await Promise.all([
+        fetch(`${FIREBASE_DB_URL}/erp.json`),
+        fetch(`${FIREBASE_DB_URL}/public.json`)
+      ]);
+
+      if (erpRes.ok) {
+        const rec = await erpRes.json();
+        if (rec) {
+          if (Array.isArray(rec.users) && rec.users.length > 0) {
+            users = rec.users;
+            localStorage.setItem('cafeUsers', JSON.stringify(users));
+          }
+          if (Array.isArray(rec.inventory)) {
+            inventory = rec.inventory;
+            localStorage.setItem('cafeInventory', JSON.stringify(inventory));
+          }
+          if (Array.isArray(rec.sales)) {
+            sales = rec.sales;
+            localStorage.setItem('cafeSales', JSON.stringify(sales));
+          }
+          if (rec.invoiceCounter) {
+            invoiceCounter = parseInt(rec.invoiceCounter, 10) || invoiceCounter;
+            localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
+          }
+        }
+      }
+
+      if (publicRes.ok) {
+        const pub = await publicRes.json();
+        if (pub) {
+          if (Array.isArray(pub.menu) && pub.menu.length > 0) {
+            menu = pub.menu;
+            localStorage.setItem('cafeMenu', JSON.stringify(menu));
+          }
+          if (Array.isArray(pub.deals)) {
+            deals = pub.deals;
+            localStorage.setItem('cafeDeals', JSON.stringify(deals));
+          }
+          if (pub.contactPhone) {
+            contactPhone = pub.contactPhone;
+          }
+        }
+      }
+    } catch (e) {
+      console.log("Offline or initial startup. Using local data.");
+    }
+  }
+
+  async function initSystem() {
+    initDisplayTheme();
+    await fetchUsersFromCloud();
+    document.getElementById('loginCard').style.display = 'block';
+    document.getElementById('firstTimeCard').style.display = 'none';
+    document.getElementById('forgotCard').style.display = 'none';
+    document.getElementById('receiptContactPhone').innerText = contactPhone;
+    document.getElementById('invItemDate').value = new Date().toISOString().slice(0, 10);
+  }
+
+  function showLoginCard() {
+    document.getElementById('firstTimeCard').style.display = 'none';
+    document.getElementById('forgotCard').style.display = 'none';
+    document.getElementById('loginCard').style.display = 'block';
+    document.getElementById('loginAlert').style.display = 'none';
+  }
+
+  function showForgotModal(lockedUsername = null) {
+    document.getElementById('loginCard').style.display = 'none';
+    document.getElementById('firstTimeCard').style.display = 'none';
+    const select = document.getElementById('forgotUserSelect');
+    select.innerHTML = users.map(us => `<option value="${us.username}">${us.username} (${us.role})</option>`).join('');
+    if (lockedUsername) {
+      select.value = lockedUsername;
+      document.getElementById('masterCardHeading').innerText = 'Account Locked — Master Key Required';
+      document.getElementById('masterCardSubheading').innerText = '5 wrong password attempts reached. Enter Master Key to unlock and reset password.';
+    } else {
+      document.getElementById('masterCardHeading').innerText = 'Reset Password via Master Key';
+      document.getElementById('masterCardSubheading').innerText = 'Master Key Authorization Required';
+    }
+    document.getElementById('forgotMasterKey').value = '';
+    document.getElementById('forgotNewPass').value = '';
+    document.getElementById('forgotAlert').style.display = 'none';
+    document.getElementById('forgotCard').style.display = 'block';
+  }
+
+  async function processLogin() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const alertBox = document.getElementById('loginAlert');
+    const loginBtn = document.getElementById('loginSubmitBtn');
+    alertBox.style.display = 'none';
+
+    if (!u || !p) {
+      alertBox.innerText = "Please enter username and password.";
+      alertBox.style.display = 'block';
+      return;
     }
 
-    function playBeepSound() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.35);
-      } catch (e) {}
+    loginBtn.disabled = true;
+    loginBtn.innerText = 'Verifying...';
+    await fetchUsersFromCloud();
+    loginBtn.disabled = false;
+    loginBtn.innerText = 'Login';
+
+    const userRecord = users.find(us => us.username.toUpperCase() === u.toUpperCase());
+    if (!userRecord) {
+      alertBox.innerText = "Invalid username or password.";
+      alertBox.style.display = 'block';
+      return;
     }
 
-    // ==========================================
-    // 5. AUTHENTICATION & USER ROLES
-    // ==========================================
-    function checkAuthScreenState() {
-      if (users.length === 0) {
-        document.getElementById('loginBox').style.display = 'none';
-        document.getElementById('setupAdminBox').style.display = 'block';
-        document.getElementById('masterResetBox').style.display = 'none';
+    // Lock check: after 5 wrong attempts, require Master Key
+    if (userRecord.isLocked || (userRecord.failedAttempts || 0) >= MAX_WRONG_ATTEMPTS) {
+      showForgotModal(userRecord.username);
+      const fAlert = document.getElementById('forgotAlert');
+      fAlert.innerText = `⚠️ Account "${userRecord.username}" is locked after 5 wrong password attempts. Enter Master Key to unlock and set a new password.`;
+      fAlert.style.display = 'block';
+      return;
+    }
+
+    // First-time default login check (ADMIN / 123456 -> prompt to create strong password)
+    if (userRecord.isFirstTime) {
+      if (p === '123456') {
+        currentUser = userRecord;
+        document.getElementById('setupAdminUser').value = userRecord.username;
+        document.getElementById('loginCard').style.display = 'none';
+        document.getElementById('firstTimeCard').style.display = 'block';
+        return;
       } else {
-        document.getElementById('loginBox').style.display = 'block';
-        document.getElementById('setupAdminBox').style.display = 'none';
-        document.getElementById('masterResetBox').style.display = 'none';
-      }
-    }
-
-    async function createInitialAdmin() {
-      const fullName = document.getElementById('setupFullName').value.trim() || 'Admin';
-      const username = document.getElementById('setupUsername').value.trim();
-      const password = document.getElementById('setupPassword').value.trim();
-      if (!username || !password) return alert('Please enter both username and password.');
-
-      const adminObj = { id: Date.now(), fullName, username, password, role: 'admin' };
-      users = [adminObj];
-      localStorage.setItem('cafeUsers', JSON.stringify(users));
-      await syncAllToCloud(false);
-      loginSuccess(adminObj);
-    }
-
-    function handleLogin() {
-      const u = document.getElementById('loginUsername').value.trim();
-      const p = document.getElementById('loginPassword').value.trim();
-      const found = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
-      if (!found) return alert('Invalid username or password.');
-      loginSuccess(found);
-    }
-
-    function loginSuccess(user) {
-      currentUser = user;
-      sessionStorage.setItem('cafeActiveUser', JSON.stringify(user));
-      document.getElementById('authContainer').classList.remove('active');
-      document.getElementById('appContainer').classList.add('active');
-      document.getElementById('loggedInUserLabel').textContent = `${user.fullName} (${user.role.toUpperCase()})`;
-
-      document.querySelectorAll('.admin-only').forEach(el => {
-        if (user.role !== 'admin') el.classList.add('hidden-role');
-        else el.classList.remove('hidden-role');
-      });
-
-      refreshAllUI();
-    }
-
-    function handleLogout() {
-      currentUser = null;
-      sessionStorage.removeItem('cafeActiveUser');
-      closeSidebar();
-      document.getElementById('appContainer').classList.remove('active');
-      document.getElementById('authContainer').classList.add('active');
-      document.getElementById('loginPassword').value = '';
-    }
-
-    function toggleResetBox(show) {
-      document.getElementById('loginBox').style.display = show ? 'none' : 'block';
-      document.getElementById('masterResetBox').style.display = show ? 'block' : 'none';
-    }
-
-    async function handleMasterReset() {
-      const target = document.getElementById('resetTargetUser').value.trim();
-      const key = document.getElementById('resetMasterKey').value.trim();
-      const newPass = document.getElementById('resetNewPass').value.trim();
-
-      if (key !== MASTER_SECURITY_KEY) return alert('Invalid Master Security Key!');
-      const userObj = users.find(u => u.username.toLowerCase() === target.toLowerCase());
-      if (!userObj) return alert('Target username not found.');
-      if (!newPass) return alert('Enter a new password.');
-
-      userObj.password = newPass;
-      localStorage.setItem('cafeUsers', JSON.stringify(users));
-      await syncAllToCloud(false);
-      alert('Password reset successfully! You can now log in.');
-      toggleResetBox(false);
-    }
-
-    async function addStaffUser() {
-      const fullName = document.getElementById('newStaffName').value.trim();
-      const username = document.getElementById('newStaffUser').value.trim();
-      const password = document.getElementById('newStaffPass').value.trim();
-      const role = document.getElementById('newStaffRole').value;
-      if (!fullName || !username || !password) return alert('Fill in all user fields.');
-      if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return alert('Username already exists.');
-
-      users.push({ id: Date.now(), fullName, username, password, role });
-      localStorage.setItem('cafeUsers', JSON.stringify(users));
-      document.getElementById('newStaffName').value = '';
-      document.getElementById('newStaffUser').value = '';
-      document.getElementById('newStaffPass').value = '';
-      renderUsersTable();
-      await syncAllToCloud(false);
-    }
-
-    async function deleteStaffUser(id) {
-      if (users.length <= 1) return alert('Cannot delete the last remaining user.');
-      if (!confirm('Delete this user account?')) return;
-      users = users.filter(u => u.id !== id);
-      localStorage.setItem('cafeUsers', JSON.stringify(users));
-      renderUsersTable();
-      await syncAllToCloud(false);
-    }
-
-    // ==========================================
-    // 6. THEME & UI REFRESH
-    // ==========================================
-    function toggleNightMode() {
-      document.body.classList.toggle('night-mode');
-      localStorage.setItem('cafeNightMode', document.body.classList.contains('night-mode'));
-    }
-
-    function refreshAllUI() {
-      updateLiveReceiptHeader();
-      renderPosGrid();
-      renderCart();
-      renderOnlineOrders();
-      renderReceiptsArchive();
-      renderMenuAndDealsLists();
-      renderInventoryTable();
-      renderReports();
-      renderUsersTable();
-    }
-
-    // ==========================================
-    // 7. POS BILLING & LIVE RECEIPT PREVIEW
-    // ==========================================
-    function filterPosCategory(cat) {
-      posCategoryFilter = cat;
-      renderPosGrid();
-    }
-
-    function renderPosGrid() {
-      const grid = document.getElementById('posItemsGrid');
-      const query = (document.getElementById('posSearchInput').value || '').toLowerCase();
-      let html = '';
-
-      if (posCategoryFilter === 'ALL' || posCategoryFilter === 'DEALS') {
-        deals.filter(d => d.title.toLowerCase().includes(query)).forEach(deal => {
-          const imgTag = deal.image ? `<img src="${deal.image}" alt="${deal.title}">` : '';
-          html += `
-            <div class="pos-item-btn" onclick="addToCart('deal', ${deal.id})">
-              ${imgTag}
-              <div><span class="deal-tag">DEAL</span></div>
-              <div class="pos-item-title">${deal.title}</div>
-              <div class="pos-item-price">Rs. ${deal.price}</div>
-            </div>`;
-        });
-      }
-
-      if (posCategoryFilter === 'ALL' || posCategoryFilter === 'ITEMS') {
-        menu.filter(m => m.name.toLowerCase().includes(query) || (m.category || '').toLowerCase().includes(query)).forEach(item => {
-          const imgTag = item.image ? `<img src="${item.image}" alt="${item.name}">` : '';
-          html += `
-            <div class="pos-item-btn" onclick="addToCart('item', ${item.id})">
-              ${imgTag}
-              <div class="pos-item-title">${item.name}</div>
-              <div class="pos-item-price">Rs. ${item.price}</div>
-            </div>`;
-        });
-      }
-
-      grid.innerHTML = html || '<p style="color:#888; font-size:13px;">No items or deals found. Add them in Menu & Deals.</p>';
-    }
-
-    function addToCart(type, id) {
-      const source = type === 'deal' ? deals.find(d => d.id === id) : menu.find(m => m.id === id);
-      if (!source) return;
-      const name = type === 'deal' ? `[DEAL] ${source.title}` : source.name;
-      const existing = cart.find(c => c.name === name && c.price === Number(source.price));
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({ name, price: Number(source.price), qty: 1 });
-      }
-      renderCart();
-    }
-
-    function changeCartQty(index, delta) {
-      cart[index].qty += delta;
-      if (cart[index].qty <= 0) cart.splice(index, 1);
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      document.getElementById('customerInput').value = '';
-      document.getElementById('customerPhoneInput').value = '';
-      document.getElementById('discountInput').value = '0';
-      updateLiveReceiptHeader();
-      renderCart();
-    }
-
-    function updateLiveReceiptHeader() {
-      document.getElementById('receiptInvoiceNo').textContent = String(invoiceCounter).padStart(6, '0');
-      document.getElementById('receiptDateDisplay').textContent = new Date().toLocaleString();
-      document.getElementById('receiptCashierDisplay').textContent = currentUser ? currentUser.fullName : 'Staff';
-      document.getElementById('receiptCustomerName').textContent = document.getElementById('customerInput').value.trim() || 'Walk-in Customer';
-      document.getElementById('receiptCustomerPhoneDisplay').textContent = document.getElementById('customerPhoneInput').value.trim() || 'N/A';
-      document.getElementById('receiptPaymentDisplay').textContent = document.getElementById('paymentMethodSelect').value;
-    }
-
-    function renderCart() {
-      updateLiveReceiptHeader();
-      const tbody = document.getElementById('receiptCartBody');
-      if (cart.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#777;">No items selected</td></tr>';
-        document.getElementById('receiptSubtotal').textContent = '0';
-        document.getElementById('receiptDiscount').textContent = '0';
-        document.getElementById('receiptGrandTotal').textContent = '0';
+        alertBox.innerText = "First-time default password must be 123456.";
+        alertBox.style.display = 'block';
         return;
       }
-
-      let subtotal = 0;
-      tbody.innerHTML = cart.map((c, i) => {
-        const lineTotal = c.price * c.qty;
-        subtotal += lineTotal;
-        return `
-          <tr>
-            <td>${c.name}</td>
-            <td>
-              <span class="no-print" style="cursor:pointer; font-weight:bold;" onclick="changeCartQty(${i}, -1)">[-]</span>
-              ${c.qty}
-              <span class="no-print" style="cursor:pointer; font-weight:bold;" onclick="changeCartQty(${i}, 1)">[+]</span>
-            </td>
-            <td>${lineTotal}</td>
-          </tr>`;
-      }).join('');
-
-      const discount = Math.max(0, Number(document.getElementById('discountInput').value) || 0);
-      const grandTotal = Math.max(0, subtotal - discount);
-      document.getElementById('receiptSubtotal').textContent = subtotal;
-      document.getElementById('receiptDiscount').textContent = discount;
-      document.getElementById('receiptGrandTotal').textContent = grandTotal;
     }
 
-    async function completeAndPrintSale() {
-      if (cart.length === 0) return alert('Add at least one item to the bill.');
+    // Permanent password check (max 5 wrong attempts)
+    if (userRecord.pass !== p) {
+      userRecord.failedAttempts = (userRecord.failedAttempts || 0) + 1;
+      const remaining = MAX_WRONG_ATTEMPTS - userRecord.failedAttempts;
 
-      const subtotal = cart.reduce((sum, c) => sum + (c.price * c.qty), 0);
-      const discount = Math.max(0, Number(document.getElementById('discountInput').value) || 0);
-      const total = Math.max(0, subtotal - discount);
-      const invStr = String(invoiceCounter).padStart(6, '0');
-
-      const saleRecord = {
-        invoiceNo: invStr,
-        date: new Date().toISOString(),
-        type: 'POS',
-        cashier: currentUser ? currentUser.fullName : 'Staff',
-        customer: document.getElementById('customerInput').value.trim() || 'Walk-in Customer',
-        phone: document.getElementById('customerPhoneInput').value.trim() || 'N/A',
-        paymentMethod: document.getElementById('paymentMethodSelect').value,
-        items: JSON.parse(JSON.stringify(cart)),
-        subtotal,
-        discount,
-        total
-      };
-
-      sales.unshift(saleRecord);
-      invoiceCounter += 1;
-      localStorage.setItem('cafeSales', JSON.stringify(sales));
-      localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-
-      await syncAllToCloud(false);
-      window.print();
-      clearCart();
-      renderReceiptsArchive();
-      renderReports();
-    }
-
-    // ==========================================
-    // 8. ONLINE ORDERS PROCESSING
-    // ==========================================
-    async function fetchOnlineOrders(manual = false) {
-      try {
-        const snap = await storeRef.child('orders').once('value');
-        pendingOnlineOrders = snap.val() || [];
-        renderOnlineOrders();
-        if (manual) alert('Online orders refreshed from Firebase.');
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function renderOnlineOrders() {
-      const badge = document.getElementById('onlineOrderBadge');
-      badge.textContent = pendingOnlineOrders.length;
-
-      const tbody = document.getElementById('onlineOrdersTableBody');
-      if (pendingOnlineOrders.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No pending online orders.</td></tr>';
+      if (remaining <= 0) {
+        userRecord.isLocked = true;
+        await saveUsersToCloud();
+        showForgotModal(userRecord.username);
+        const fAlert = document.getElementById('forgotAlert');
+        fAlert.innerText = `🔒 5 wrong password attempts entered! Master Key is required to unlock "${userRecord.username}" and reset password.`;
+        fAlert.style.display = 'block';
       } else {
-        tbody.innerHTML = pendingOnlineOrders.map(o => {
-          const itemsStr = (o.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
-          return `
-            <tr>
-              <td><strong>#${o.orderId}</strong></td>
-              <td>${o.timestamp || ''}</td>
-              <td>${o.customerName}<br><small>${o.phone}</small></td>
-              <td>${o.address}</td>
-              <td>${itemsStr}</td>
-              <td><strong>Rs. ${o.totalAmount}</strong></td>
-              <td>
-                <button class="btn btn-sm btn-success" onclick="markOrderCompleted('${o.orderId}')">Complete & Bill</button>
-                <button class="btn btn-sm btn-danger" onclick="cancelOnlineOrder('${o.orderId}')">Cancel</button>
-              </td>
-            </tr>`;
-        }).join('');
+        await saveUsersToCloud();
+        alertBox.innerText = `❌ Wrong password! ${remaining} attempt${remaining === 1 ? '' : 's'} left before Master Key is required.`;
+        alertBox.style.display = 'block';
       }
-
-      const compBody = document.getElementById('completedOnlineTableBody');
-      compBody.innerHTML = completedOnlineOrders.slice(0, 30).map(o => {
-        const itemsStr = (o.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
-        return `
-          <tr>
-            <td>#${o.orderId}</td>
-            <td>${o.invoiceNo || '-'}</td>
-            <td>${o.customerName}</td>
-            <td>${o.phone}</td>
-            <td>${itemsStr}</td>
-            <td>Rs. ${o.totalAmount}</td>
-            <td><span style="color:var(--success); font-weight:bold;">${o.status}</span></td>
-          </tr>`;
-      }).join('');
+      return;
     }
 
-    async function markOrderCompleted(orderId) {
-      const idx = pendingOnlineOrders.findIndex(o => String(o.orderId) === String(orderId));
-      if (idx === -1) return;
+    if ((userRecord.failedAttempts || 0) > 0 || userRecord.isLocked) {
+      userRecord.failedAttempts = 0;
+      userRecord.isLocked = false;
+      await saveUsersToCloud();
+    }
 
-      const order = pendingOnlineOrders[idx];
-      pendingOnlineOrders.splice(idx, 1);
+    currentUser = userRecord;
+    await fetchCloudDataOnStart();
 
-      const invStr = String(invoiceCounter).padStart(6, '0');
-      invoiceCounter += 1;
+    document.getElementById('authContainer').classList.remove('active');
+    document.getElementById('appContainer').classList.add('active');
+    document.getElementById('userRoleBadge').innerText = `User: ${currentUser.username} (${currentUser.role})`;
 
-      order.invoiceNo = invStr;
-      order.acknowledged = true;
-      order.status = 'Order is Ready! ✅';
-      completedOnlineOrders.unshift(order);
+    if (currentUser.role !== 'Admin') {
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden-role'));
+    } else {
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden-role'));
+    }
 
-      sales.unshift({
-        invoiceNo: invStr,
-        date: new Date().toISOString(),
-        type: 'Online',
-        cashier: currentUser ? currentUser.fullName : 'POS',
-        customer: order.customerName,
-        phone: order.phone,
-        paymentMethod: 'Online / COD',
-        items: order.items,
-        subtotal: order.totalAmount,
-        discount: 0,
-        total: order.totalAmount
+    postLoginSetup();
+  }
+
+  async function saveNewAdminPassword() {
+    const newP = document.getElementById('setupNewPass').value;
+    const confirmP = document.getElementById('setupConfirmPass').value;
+    const alertBox = document.getElementById('firstTimeAlert');
+    alertBox.style.display = 'none';
+
+    if (!validateStrongPassword(newP)) {
+      alertBox.innerText = "Password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol.";
+      alertBox.style.display = 'block';
+      return;
+    }
+
+    if (newP !== confirmP) {
+      alertBox.innerText = "Passwords do not match.";
+      alertBox.style.display = 'block';
+      return;
+    }
+
+    currentUser.pass = newP;
+    currentUser.isFirstTime = false;
+    currentUser.failedAttempts = 0;
+    currentUser.isLocked = false;
+    currentUser.lastUpdated = new Date().toISOString();
+
+    await saveUsersToCloud();
+    await fetchCloudDataOnStart();
+    await syncAllToCloud(false);
+
+    alert("✅ Strong permanent ADMIN password saved to Firebase!");
+
+    document.getElementById('firstTimeCard').style.display = 'none';
+    document.getElementById('authContainer').classList.remove('active');
+    document.getElementById('appContainer').classList.add('active');
+    document.getElementById('userRoleBadge').innerText = `User: ${currentUser.username} (${currentUser.role})`;
+
+    postLoginSetup();
+  }
+
+  async function processMasterReset() {
+    const uname = document.getElementById('forgotUserSelect').value;
+    const mKey = document.getElementById('forgotMasterKey').value;
+    const newPass = document.getElementById('forgotNewPass').value;
+    const alertBox = document.getElementById('forgotAlert');
+    alertBox.style.display = 'none';
+
+    if (mKey !== MASTER_KEY) { 
+      alertBox.innerText = "❌ Invalid Master Security Key."; 
+      alertBox.style.display = 'block'; 
+      return; 
+    }
+    if (!validateStrongPassword(newPass)) { 
+      alertBox.innerText = "New password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol."; 
+      alertBox.style.display = 'block'; 
+      return; 
+    }
+
+    await fetchUsersFromCloud();
+    let userObj = users.find(us => us.username === uname);
+    if (userObj) {
+      userObj.pass = newPass;
+      userObj.isFirstTime = false;
+      userObj.failedAttempts = 0;
+      userObj.isLocked = false;
+      userObj.lastUpdated = new Date().toISOString();
+      await saveUsersToCloud();
+      alert("✅ Account unlocked & new strong password saved!");
+      document.getElementById('loginUser').value = userObj.username;
+      document.getElementById('loginPass').value = '';
+      showLoginCard();
+    }
+  }
+
+  async function changeMyPassword() {
+    const cur = document.getElementById('currentPassInput').value;
+    const nxt = document.getElementById('newPassInput').value;
+    if (cur !== currentUser.pass) return alert("Current password is incorrect.");
+    if (!validateStrongPassword(nxt)) return alert("New password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol.");
+    
+    currentUser.pass = nxt;
+    currentUser.isFirstTime = false;
+    currentUser.failedAttempts = 0;
+    currentUser.isLocked = false;
+    currentUser.lastUpdated = new Date().toISOString();
+    
+    await saveUsersToCloud();
+    
+    alert("✅ Permanent password updated across all devices!");
+    document.getElementById('currentPassInput').value = '';
+    document.getElementById('newPassInput').value = '';
+    document.getElementById('expiryWarning').style.display = 'none';
+  }
+
+  function logout() {
+    currentUser = null;
+    if (onlinePollTimer) {
+      clearInterval(onlinePollTimer);
+      onlinePollTimer = null;
+    }
+    closeSidebar();
+    document.getElementById('loginPass').value = '';
+    document.getElementById('appContainer').classList.remove('active');
+    document.getElementById('authContainer').classList.add('active');
+    showLoginCard();
+  }
+
+  function postLoginSetup() {
+    renderMenuDropdown();
+    renderMenuTable();
+    renderDealsTable();
+    renderInventoryTable();
+    renderUsersTable();
+    populateAnalyticsDropdown();
+    fetchOnlineOrders(false);
+    renderAllReceiptsTable();
+    document.getElementById('currentDate').innerText = new Date().toLocaleDateString();
+    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+    
+    if (onlinePollTimer) clearInterval(onlinePollTimer);
+    onlinePollTimer = setInterval(() => fetchOnlineOrders(false), 15000);
+  }
+
+  function switchPanel(panelId, elem) {
+    document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(panelId).classList.add('active');
+    elem.classList.add('active');
+    if (window.innerWidth <= 900) closeSidebar();
+    if (panelId === 'receiptsPanel') renderAllReceiptsTable();
+    if (panelId === 'onlinePanel') fetchOnlineOrders(false);
+  }
+
+  function renderMenuDropdown() {
+    const sel = document.getElementById('menuSelect');
+    if (!sel) return;
+    sel.innerHTML = menu.map(m => `<option value="${m.name}">${m.name} - Rs. ${m.price}</option>`).join('');
+  }
+
+  function addSelectedMenuItem() {
+    const name = document.getElementById('menuSelect').value;
+    const qty = parseInt(document.getElementById('itemQty').value, 10) || 1;
+    const itemObj = menu.find(m => m.name === name);
+    if (!itemObj) return;
+
+    const existing = currentBill.find(i => i.name === name);
+    if (existing) {
+      existing.qty += qty;
+      existing.total = existing.qty * itemObj.price;
+    } else {
+      currentBill.push({ name: name, price: itemObj.price, qty: qty, total: qty * itemObj.price });
+    }
+    renderBillList();
+  }
+
+  function renderBillList() {
+    const tbody = document.getElementById('itemList');
+    let sub = 0;
+    tbody.innerHTML = currentBill.map((item, idx) => {
+      sub += item.total;
+      return `
+        <tr>
+          <td>${item.qty}</td>
+          <td>${item.name}</td>
+          <td class="text-right">${item.price}</td>
+          <td class="text-right">${item.total}</td>
+          <td class="no-print"><button class="btn btn-danger btn-sm" onclick="removeBillItem(${idx})">×</button></td>
+        </tr>
+      `;
+    }).join('');
+    document.getElementById('subTotal').innerText = sub.toFixed(2);
+    document.getElementById('netAmount').innerText = sub.toFixed(2);
+  }
+
+  function removeBillItem(idx) {
+    currentBill.splice(idx, 1);
+    renderBillList();
+  }
+
+  function resetCurrentBill() {
+    currentBill = [];
+    renderBillList();
+    document.getElementById('customerInput').value = 'Cash';
+    document.getElementById('customerPhoneInput').value = '';
+    document.getElementById('receiptCustomerName').innerText = 'Cash';
+    document.getElementById('receiptCustomerPhoneDisplay').innerText = 'N/A';
+  }
+
+  async function processAndPrint() {
+    if (currentBill.length === 0) return alert("Current order bill is empty!");
+    const currentInvNum = String(invoiceCounter).padStart(6, '0');
+    const net = currentBill.reduce((sum, i) => sum + i.total, 0);
+    
+    sales.push({
+      invoiceNo: currentInvNum,
+      date: new Date().toISOString(),
+      customer: document.getElementById('customerInput').value || 'Cash',
+      phone: document.getElementById('customerPhoneInput').value || 'N/A',
+      items: [...currentBill],
+      total: net,
+      type: 'manual'
+    });
+    localStorage.setItem('cafeSales', JSON.stringify(sales));
+    
+    invoiceCounter++;
+    localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
+    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+
+    syncErpOnlyToCloud();
+    window.print();
+    resetCurrentBill();
+  }
+
+  function toggleReceiptsCustomDate() {
+    const val = document.getElementById('receiptsPeriodFilter').value;
+    document.getElementById('receiptsCustomDateRange').style.display = val === 'custom' ? 'block' : 'none';
+  }
+
+  function renderAllReceiptsTable() {
+    const tbody = document.getElementById('allReceiptsTableBody');
+    if (!tbody) return;
+    
+    const period = document.getElementById('receiptsPeriodFilter').value;
+    const searchVal = document.getElementById('receiptsSearchInput').value.trim().toLowerCase();
+    
+    let filtered = [...sales];
+    const now = new Date();
+
+    if (period === 'today') {
+      const todayStr = now.toDateString();
+      filtered = filtered.filter(s => new Date(s.date).toDateString() === todayStr);
+    } else if (period === 'week') {
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      filtered = filtered.filter(s => new Date(s.date) >= oneWeekAgo);
+    } else if (period === 'month') {
+      filtered = filtered.filter(s => {
+        const d = new Date(s.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       });
-
-      localStorage.setItem('cafePendingOrders', JSON.stringify(pendingOnlineOrders));
-      localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
-      localStorage.setItem('cafeSales', JSON.stringify(sales));
-      localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-
-      await syncAllToCloud(false);
-      refreshAllUI();
-    }
-
-    async function cancelOnlineOrder(orderId) {
-      if (!confirm('Cancel and remove this pending online order?')) return;
-      pendingOnlineOrders = pendingOnlineOrders.filter(o => String(o.orderId) !== String(orderId));
-      localStorage.setItem('cafePendingOrders', JSON.stringify(pendingOnlineOrders));
-      await syncAllToCloud(false);
-      renderOnlineOrders();
-    }
-
-    // ==========================================
-    // 9. MENU & DEALS MANAGEMENT
-    // ==========================================
-    async function addMenuItem() {
-      const name = document.getElementById('itemNameInput').value.trim();
-      const category = document.getElementById('itemCategoryInput').value.trim() || 'General';
-      const price = Number(document.getElementById('itemPriceInput').value);
-      const image = document.getElementById('itemImageInput').value.trim();
-
-      if (!name || !price || price <= 0) return alert('Enter valid item name and price.');
-
-      menu.push({ id: Date.now(), name, category, price, image });
-      localStorage.setItem('cafeMenu', JSON.stringify(menu));
-
-      document.getElementById('itemNameInput').value = '';
-      document.getElementById('itemCategoryInput').value = '';
-      document.getElementById('itemPriceInput').value = '';
-      document.getElementById('itemImageInput').value = '';
-
-      renderMenuAndDealsLists();
-      renderPosGrid();
-      await syncAllToCloud(true);
-    }
-
-    async function deleteMenuItem(id) {
-      if (!confirm('Delete this menu item?')) return;
-      menu = menu.filter(m => m.id !== id);
-      localStorage.setItem('cafeMenu', JSON.stringify(menu));
-      renderMenuAndDealsLists();
-      renderPosGrid();
-      await syncAllToCloud(false);
-    }
-
-    async function addDealItem() {
-      const title = document.getElementById('dealTitleInput').value.trim();
-      const description = document.getElementById('dealDescInput').value.trim();
-      const price = Number(document.getElementById('dealPriceInput').value);
-      const image = document.getElementById('dealImageInput').value.trim();
-
-      if (!title || !price || price <= 0) return alert('Enter valid deal title and price.');
-
-      deals.push({ id: Date.now(), title, description, price, image });
-      localStorage.setItem('cafeDeals', JSON.stringify(deals));
-
-      document.getElementById('dealTitleInput').value = '';
-      document.getElementById('dealDescInput').value = '';
-      document.getElementById('dealPriceInput').value = '';
-      document.getElementById('dealImageInput').value = '';
-
-      renderMenuAndDealsLists();
-      renderPosGrid();
-      await syncAllToCloud(true);
-    }
-
-    async function deleteDealItem(id) {
-      if (!confirm('Delete this deal?')) return;
-      deals = deals.filter(d => d.id !== id);
-      localStorage.setItem('cafeDeals', JSON.stringify(deals));
-      renderMenuAndDealsLists();
-      renderPosGrid();
-      await syncAllToCloud(false);
-    }
-
-    function renderMenuAndDealsLists() {
-      document.getElementById('menuCountLabel').textContent = menu.length;
-      document.getElementById('dealsCountLabel').textContent = deals.length;
-
-      document.getElementById('menuListTableBody').innerHTML = menu.map(m => `
-        <tr>
-          <td>${m.name}</td>
-          <td>${m.category}</td>
-          <td>Rs. ${m.price}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteMenuItem(${m.id})">Delete</button></td>
-        </tr>`).join('') || '<tr><td colspan="4">No menu items yet.</td></tr>';
-
-      document.getElementById('dealsListTableBody').innerHTML = deals.map(d => `
-        <tr>
-          <td><strong>${d.title}</strong></td>
-          <td>${d.description}</td>
-          <td>Rs. ${d.price}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteDealItem(${d.id})">Delete</button></td>
-        </tr>`).join('') || '<tr><td colspan="4">No active deals yet.</td></tr>';
-    }
-
-    // ==========================================
-    // 10. INVENTORY MANAGEMENT
-    // ==========================================
-    async function saveInventoryItem() {
-      const name = document.getElementById('invNameInput').value.trim();
-      const qty = Number(document.getElementById('invQtyInput').value);
-      const unitCost = Number(document.getElementById('invCostInput').value);
-      if (!name || !qty) return alert('Enter stock item name and quantity.');
-
-      inventory.unshift({
-        id: Date.now(),
-        name,
-        qty,
-        unitCost,
-        totalCost: qty * unitCost,
-        date: new Date().toLocaleDateString()
-      });
-      localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-
-      document.getElementById('invNameInput').value = '';
-      document.getElementById('invQtyInput').value = '';
-      document.getElementById('invCostInput').value = '';
-
-      renderInventoryTable();
-      renderReports();
-      await syncAllToCloud(false);
-    }
-
-    async function deleteInventory(id) {
-      if (!confirm('Remove this inventory record?')) return;
-      inventory = inventory.filter(i => i.id !== id);
-      localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-      renderInventoryTable();
-      renderReports();
-      await syncAllToCloud(false);
-    }
-
-    function renderInventoryTable() {
-      document.getElementById('inventoryTableBody').innerHTML = inventory.map(i => `
-        <tr>
-          <td>${i.name}</td>
-          <td>${i.qty}</td>
-          <td>Rs. ${i.unitCost}</td>
-          <td>Rs. ${i.totalCost}</td>
-          <td>${i.date}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteInventory(${i.id})">Delete</button></td>
-        </tr>`).join('') || '<tr><td colspan="6">No inventory records.</td></tr>';
-    }
-
-    // ==========================================
-    // 11. RECEIPTS ARCHIVE, REPORTS & EXPORTS
-    // ==========================================
-    function renderReceiptsArchive() {
-      const q = (document.getElementById('receiptSearchInput').value || '').toLowerCase();
-      const filtered = sales.filter(s =>
-        (s.invoiceNo || '').toLowerCase().includes(q) ||
-        (s.customer || '').toLowerCase().includes(q) ||
-        (s.phone || '').toLowerCase().includes(q)
-      );
-
-      document.getElementById('receiptsArchiveBody').innerHTML = filtered.slice(0, 100).map(s => `
-        <tr>
-          <td><strong>${s.invoiceNo}</strong></td>
-          <td>${new Date(s.date).toLocaleString()}</td>
-          <td>${s.type || 'POS'}</td>
-          <td>${s.customer}</td>
-          <td>${s.phone}</td>
-          <td>${s.paymentMethod || 'Cash'}</td>
-          <td><strong>Rs. ${s.total}</strong></td>
-          <td><button class="btn btn-sm btn-primary" onclick="viewReceiptModal('${s.invoiceNo}')">View / Print</button></td>
-        </tr>`).join('') || '<tr><td colspan="8">No receipts found.</td></tr>';
-    }
-
-    function viewReceiptModal(invNo) {
-      const s = sales.find(x => x.invoiceNo === invNo);
-      if (!s) return;
-
-      const rows = (s.items || []).map(i => `
-        <tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price * i.qty}</td></tr>`).join('');
-
-      document.getElementById('modalReceiptContent').innerHTML = `
-        <div class="receipt-box">
-          <div class="receipt-center">
-            <strong>MR FOOD CAFE NAVEED</strong><br>
-            <small>Duplicate Receipt Copy</small>
-          </div>
-          <div class="receipt-line"></div>
-          <div><strong>Invoice #:</strong> ${s.invoiceNo}</div>
-          <div><strong>Date:</strong> ${new Date(s.date).toLocaleString()}</div>
-          <div><strong>Customer:</strong> ${s.customer} (${s.phone})</div>
-          <div><strong>Payment:</strong> ${s.paymentMethod || 'Cash'}</div>
-          <div class="receipt-line"></div>
-          <table class="receipt-table">
-            <thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-          <div class="receipt-line"></div>
-          <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><span>Rs. ${s.subtotal}</span></div>
-          <div style="display:flex; justify-content:space-between;"><span>Discount:</span><span>Rs. ${s.discount}</span></div>
-          <div style="display:flex; justify-content:space-between; font-weight:bold;"><span>TOTAL:</span><span>Rs. ${s.total}</span></div>
-        </div>`;
-      document.getElementById('receiptModal').classList.add('active');
-    }
-
-    function closeReceiptModal() {
-      document.getElementById('receiptModal').classList.remove('active');
-    }
-
-    function reprintModalReceipt() {
-      const printArea = document.getElementById('printableReceiptArea');
-      const original = printArea.innerHTML;
-      printArea.innerHTML = document.getElementById('modalReceiptContent').querySelector('.receipt-box').innerHTML;
-      window.print();
-      printArea.innerHTML = original;
-    }
-
-    function getFilteredSalesForReport() {
-      const from = document.getElementById('reportFromDate').value;
-      const to = document.getElementById('reportToDate').value;
-      return sales.filter(s => {
-        const d = s.date.slice(0, 10);
-        if (from && d < from) return false;
-        if (to && d > to) return false;
-        return true;
-      });
-    }
-
-    function renderReports() {
-      const list = getFilteredSalesForReport();
-      const rev = list.reduce((sum, s) => sum + Number(s.total || 0), 0);
-      const exp = inventory.reduce((sum, i) => sum + Number(i.totalCost || 0), 0);
-      document.getElementById('repTotalOrders').textContent = list.length;
-      document.getElementById('repTotalRevenue').textContent = 'Rs. ' + rev;
-      document.getElementById('repTotalExpense').textContent = 'Rs. ' + exp;
-    }
-
-    function exportSalesData(format) {
-      const filteredSales = getFilteredSalesForReport();
-      if (format === 'json') {
-        const backupData = { menu, deals, inventory, sales, completedOnlineOrders, users, invoiceCounter };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
-        const a = document.createElement('a');
-        a.href = dataStr;
-        a.download = "CafeNaveed_Firebase_Backup_" + new Date().toISOString().slice(0, 10) + ".json";
-        a.click();
-      } else if (format === 'excel') {
-        const rows = filteredSales.map(s => ({
-          "Invoice #": s.invoiceNo,
-          "Date": new Date(s.date).toLocaleString(),
-          "Type": s.type || 'POS',
-          "Customer": s.customer,
-          "Phone": s.phone,
-          "Payment": s.paymentMethod || 'Cash',
-          "Total (Rs.)": s.total
-        }));
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Sales Report");
-        XLSX.writeFile(wb, "CafeNaveed_Sales_Report.xlsx");
-      } else if (format === 'pdf') {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-        doc.text("MR FOOD CAFE NAVEED - Sales Report", 14, 15);
-        doc.autoTable({
-          startY: 22,
-          head: [['Invoice #', 'Date', 'Customer', 'Payment', 'Total (PKR)']],
-          body: filteredSales.map(s => [s.invoiceNo, new Date(s.date).toLocaleDateString(), s.customer, s.paymentMethod || 'Cash', s.total])
+    } else if (period === 'custom') {
+      const start = document.getElementById('receiptsStartDate').value;
+      const end = document.getElementById('receiptsEndDate').value;
+      if (start && end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        endDate.setHours(23, 59, 59, 999);
+        filtered = filtered.filter(s => {
+          const d = new Date(s.date);
+          return d >= startDate && d <= endDate;
         });
-        doc.save("CafeNaveed_Sales_Report.pdf");
       }
     }
 
-    function renderUsersTable() {
-      document.getElementById('usersTableBody').innerHTML = users.map(u => `
-        <tr>
-          <td>${u.fullName}</td>
-          <td>${u.username}</td>
-          <td>${u.role.toUpperCase()}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteStaffUser(${u.id})">Delete</button></td>
-        </tr>`).join('');
+    if (searchVal) {
+      filtered = filtered.filter(s => 
+        String(s.invoiceNo).toLowerCase().includes(searchVal) ||
+        String(s.customer).toLowerCase().includes(searchVal) ||
+        String(s.phone).toLowerCase().includes(searchVal)
+      );
     }
 
-    // ==========================================
-    // 12. BACKUP RESTORE & FACTORY RESET
-    // ==========================================
-    function restoreJSONBackup() {
-      const fileInput = document.getElementById('restoreFile');
-      if (!fileInput.files || fileInput.files.length === 0) return alert('Select a JSON backup file first.');
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed.menu) menu = parsed.menu;
-          if (parsed.deals) deals = parsed.deals;
-          if (parsed.sales) sales = parsed.sales;
-          if (parsed.inventory) inventory = parsed.inventory;
-          if (parsed.users) users = parsed.users;
-          if (parsed.completedOnlineOrders) completedOnlineOrders = parsed.completedOnlineOrders;
-          if (parsed.invoiceCounter) invoiceCounter = parsed.invoiceCounter;
-
-          localStorage.setItem('cafeMenu', JSON.stringify(menu));
-          localStorage.setItem('cafeDeals', JSON.stringify(deals));
-          localStorage.setItem('cafeSales', JSON.stringify(sales));
-          localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-          localStorage.setItem('cafeUsers', JSON.stringify(users));
-          localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
-          localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-
-          await syncAllToCloud(false);
-          alert('Backup restored and synced to Firebase!');
-          location.reload();
-        } catch (err) {
-          alert('Invalid JSON backup file.');
-        }
-      };
-      reader.readAsText(fileInput.files[0]);
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center">No matching receipts found.</td></tr>';
+      return;
     }
 
-    async function triggerWebsiteReset() {
-      const key = prompt('Enter Admin Password or Master Security Key to confirm FULL FACTORY RESET:');
-      if (!key) return;
-      const valid = (currentUser && key === currentUser.password) || key === MASTER_SECURITY_KEY;
-      if (!valid) return alert('Authorization failed.');
-      if (!confirm('Are you 100% sure? This deletes ALL data from Firebase and this browser.')) return;
+    tbody.innerHTML = filtered.slice().reverse().map(r => `
+      <tr>
+        <td>#${r.invoiceNo}</td>
+        <td>${new Date(r.date).toLocaleString()}</td>
+        <td>${r.customer}</td>
+        <td>${r.phone}</td>
+        <td><b>Rs. ${r.total}</b></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="viewReceipt('${r.invoiceNo}')">👁️ View Receipt</button></td>
+      </tr>
+    `).join('');
+  }
 
-      menu = []; deals = []; sales = []; inventory = []; pendingOnlineOrders = []; completedOnlineOrders = []; invoiceCounter = 1;
-      await storeRef.set({
-        menu: [], deals: [], orders: [], completedOrders: [], sales: [], inventory: [], users: users, invoiceCounter: 1
+  function viewReceipt(invNo) {
+    const found = sales.find(s => String(s.invoiceNo) === String(invNo));
+    if (!found) return;
+    currentModalReceiptObj = found;
+
+    const modalHTML = `
+      <div class="receipt-container" style="width: 100%;">
+        <div class="text-center">
+          <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
+          <p style="font-size:11px; margin:2px 0;">Contact / Jazz Cash: ${contactPhone}</p>
+          <p style="font-size:10px; margin:2px 0;">Home delivery available</p>
+        </div>
+        <div class="dashed-line"></div>
+        <div class="text-center" style="font-size: 12px;">SALES PAID RECEIPT</div>
+        <div class="dashed-line"></div>
+        <table class="info-table">
+          <tr>
+            <td>Invoice #: ${found.invoiceNo}</td>
+            <td class="text-right">${new Date(found.date).toLocaleDateString()}</td>
+          </tr>
+          <tr>
+            <td colspan="2">Customer: ${found.customer}</td>
+          </tr>
+          <tr>
+            <td colspan="2">Phone: ${found.phone}</td>
+          </tr>
+        </table>
+        <table class="item-table" style="margin-top:8px;">
+          <thead>
+            <tr>
+              <th class="text-left">Qty</th>
+              <th class="text-left">Item</th>
+              <th class="text-right">Price</th>
+              <th class="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${found.items.map(i => `<tr><td>${i.qty}</td><td>${i.name}</td><td class="text-right">${i.price}</td><td class="text-right">${i.total}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        <div class="dashed-line"></div>
+        <table class="totals-table">
+          <tr>
+            <td>Net Amount:</td>
+            <td class="text-right"><b>Rs. ${found.total}</b></td>
+          </tr>
+        </table>
+        <div class="dashed-line"></div>
+        <div class="text-center" style="font-size: 10px; margin-top: 10px;">
+          <p style="margin:2px 0;">Your trust is our success</p>
+          <p style="margin:2px 0;">📍 Bhiria Road Sindh, Pakistan</p>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('modalReceiptContent').innerHTML = modalHTML;
+    document.getElementById('viewReceiptModal').style.display = 'flex';
+  }
+
+  function closeReceiptModal() {
+    document.getElementById('viewReceiptModal').style.display = 'none';
+  }
+
+  function reprintModalReceipt() {
+    if (!currentModalReceiptObj) return;
+    document.getElementById('invoiceNo').innerText = currentModalReceiptObj.invoiceNo;
+    document.getElementById('receiptCustomerName').innerText = currentModalReceiptObj.customer;
+    document.getElementById('receiptCustomerPhoneDisplay').innerText = currentModalReceiptObj.phone;
+    currentBill = currentModalReceiptObj.items;
+    renderBillList();
+    window.print();
+    resetCurrentBill();
+  }
+
+  function switchOnlineTab(tab) {
+    if (tab === 'pending') {
+      document.getElementById('onlinePendingSubPanel').style.display = 'block';
+      document.getElementById('onlineCompletedSubPanel').style.display = 'none';
+      document.getElementById('btnOnlineTabPending').classList.remove('btn-secondary');
+      document.getElementById('btnOnlineTabCompleted').classList.add('btn-secondary');
+    } else {
+      document.getElementById('onlinePendingSubPanel').style.display = 'none';
+      document.getElementById('onlineCompletedSubPanel').style.display = 'block';
+      document.getElementById('btnOnlineTabCompleted').classList.remove('btn-secondary');
+      document.getElementById('btnOnlineTabPending').classList.add('btn-secondary');
+      renderCompletedOnlineOrdersTable();
+    }
+  }
+
+  async function fetchOnlineOrders(userAlert = false) {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/orders.json`);
+      if (res.ok) {
+        const ordersObj = await res.json();
+        pendingOnlineOrders = ordersObj ? Object.values(ordersObj).filter(Boolean) : [];
+      }
+      
+      document.getElementById('onlineBadge').innerText = pendingOnlineOrders.length;
+      document.getElementById('onlineBadge').style.display = pendingOnlineOrders.length > 0 ? 'inline-block' : 'none';
+
+      renderPendingOnlineOrdersTable(pendingOnlineOrders);
+      if (userAlert) alert("✅ Synchronized online orders!");
+    } catch (e) {
+      if (userAlert) alert("Cloud connection error.");
+    }
+  }
+
+  function renderPendingOnlineOrdersTable(ordersList) {
+    const tbody = document.getElementById('onlineOrdersTableBody');
+    if (!tbody) return;
+    if (ordersList.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No pending orders found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = ordersList.slice().reverse().map(o => `
+      <tr>
+        <td>#${String(o.orderId).padStart(6, '0')}</td>
+        <td>${o.timestamp}</td>
+        <td>${o.customerName}</td>
+        <td>${o.phone}<br><small>${o.address || ''}</small></td>
+        <td>${(o.items || []).map(i => `${i.qty}x${i.name}`).join(', ')}</td>
+        <td><b>Rs. ${o.totalAmount}</b></td>
+        <td><button class="btn btn-success btn-sm" onclick="markOrderCompleted('${o.orderKey || o.orderId}')">✔️ Complete Order</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderCompletedOnlineOrdersTable() {
+    const tbody = document.getElementById('completedOrdersTableBody');
+    if (!tbody) return;
+    if (completedOnlineOrders.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No completed orders archive.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = completedOnlineOrders.slice().reverse().map(o => `
+      <tr>
+        <td>#${o.orderId}</td>
+        <td>${o.completedAt ? new Date(o.completedAt).toLocaleString() : 'N/A'}</td>
+        <td>${o.customerName}</td>
+        <td>${o.phone}</td>
+        <td>${(o.items || []).map(i => `${i.qty}x${i.name}`).join(', ')}</td>
+        <td><b>Rs. ${o.totalAmount}</b></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="viewReceipt('${o.orderId}')">👁️ View Receipt</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function filterOnlineOrders() {
+    const q = document.getElementById('onlineSearchInput').value.trim().toLowerCase();
+    const filtered = pendingOnlineOrders.filter(o => 
+      String(o.orderId).toLowerCase().includes(q) ||
+      String(o.customerName).toLowerCase().includes(q) ||
+      String(o.phone).toLowerCase().includes(q)
+    );
+    renderPendingOnlineOrdersTable(filtered);
+  }
+
+  async function markOrderCompleted(orderIdentifier) {
+    const idx = pendingOnlineOrders.findIndex(o => String(o.orderKey || o.orderId) === String(orderIdentifier));
+    if (idx === -1) return;
+    
+    const completedOrder = pendingOnlineOrders.splice(idx, 1)[0];
+    const assignedInvoiceNo = String(invoiceCounter).padStart(6, '0');
+    const orderKey = completedOrder.orderKey || `ORD_${completedOrder.orderId}`;
+    
+    completedOrder.orderId = assignedInvoiceNo;
+    completedOrder.completedAt = new Date().toISOString();
+    completedOrder.acknowledged = true;
+    completedOrder.status = 'Order is Ready! ✅';
+
+    invoiceCounter++;
+    localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
+    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+
+    sales.push({
+      invoiceNo: assignedInvoiceNo,
+      date: completedOrder.completedAt,
+      customer: completedOrder.customerName || 'Online Customer',
+      phone: completedOrder.phone || 'N/A',
+      items: completedOrder.items,
+      total: completedOrder.totalAmount,
+      type: 'online'
+    });
+    localStorage.setItem('cafeSales', JSON.stringify(sales));
+
+    completedOnlineOrders.push(completedOrder);
+    if (completedOnlineOrders.length > 100) {
+      completedOnlineOrders = completedOnlineOrders.slice(-100);
+    }
+    localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
+
+    await Promise.all([
+      fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, { method: 'DELETE' }),
+      fetch(`${FIREBASE_DB_URL}/completedOrders.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(completedOnlineOrders)
+      }),
+      syncErpOnlyToCloud()
+    ]);
+
+    fetchOnlineOrders(false);
+    renderAllReceiptsTable();
+    alert(`Order accepted & assigned Invoice #${assignedInvoiceNo}! Added to Sales Paid Receipts.`);
+  }
+
+  async function syncPublicCatalogToCloud(showAlert = false) {
+    const publicPayload = {
+      menu: menu,
+      deals: deals,
+      contactPhone: contactPhone,
+      updatedAt: new Date().toISOString()
+    };
+
+    const res = await fetch(`${FIREBASE_DB_URL}/public.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(publicPayload)
+    });
+
+    if (!res.ok) throw new Error('Public catalog sync failed');
+    if (showAlert) alert("✅ Successfully synced menu & deals to Customer Site!");
+  }
+
+  async function syncErpOnlyToCloud() {
+    const erpPayload = {
+      users: users,
+      invoiceCounter: invoiceCounter,
+      sales: sales,
+      inventory: inventory
+    };
+
+    try {
+      await fetch(`${FIREBASE_DB_URL}/erp.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(erpPayload)
       });
+    } catch (e) {}
+  }
+
+  async function syncAllToCloud(showAlert = true) {
+    try {
+      await Promise.all([
+        syncPublicCatalogToCloud(false),
+        syncErpOnlyToCloud()
+      ]);
+      if (showAlert) alert("✅ Successfully synced menu, deals, users, and records to Cloud!");
+    } catch (e) {
+      if (showAlert) alert("Cloud sync failed. Please check your internet connection.");
+    }
+  }
+
+  async function triggerWebsiteReset() {
+    const enteredPass = prompt("⚠️ FACTORY RESET WARNING:\nEnter Admin Password or Master Key to wipe system:");
+    if (!enteredPass || (enteredPass !== currentUser.pass && enteredPass !== MASTER_KEY)) {
+      return alert("Incorrect password or Master Key.");
+    }
+    if (confirm("Reset everything? This will clear sales, inventory, and orders (make sure you downloaded a backup first). Continue?")) {
       localStorage.clear();
-      localStorage.setItem('cafeUsers', JSON.stringify(users));
-      alert('All store data wiped from Firebase!');
+      try {
+        await fetch(`${FIREBASE_DB_URL}/.json`, { method: 'DELETE' });
+      } catch (e) {}
       location.reload();
     }
+  }
 
-    // ==========================================
-    // 13. SYSTEM BOOT
-    // ==========================================
-    function initSystem() {
-      if (localStorage.getItem('cafeNightMode') === 'true') {
-        document.body.classList.add('night-mode');
-      }
-      const savedSession = sessionStorage.getItem('cafeActiveUser');
-      if (savedSession) {
-        loginSuccess(JSON.parse(savedSession));
-      } else {
-        checkAuthScreenState();
-      }
-      startRealtimeListeners();
+  let uploadedImageBase64 = '';
+  function handleMenuImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxSize = 220;
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
+        else if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        uploadedImageBase64 = canvas.toDataURL('image/webp', 0.72);
+        document.getElementById('newMenuImg').value = uploadedImageBase64;
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderMenuTable() {
+    const tbody = document.getElementById('menuTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = menu.map((m, idx) => `
+      <tr>
+        <td><img src="${m.image || defaultFoodImg}" class="table-thumb" alt="${m.name}" onerror="this.src='${defaultFoodImg}'"></td>
+        <td>${m.name}</td>
+        <td>Rs. ${m.price}</td>
+        <td>
+          <button class="btn btn-sm" onclick="editMenuItem(${idx})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${idx})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveMenuItem() {
+    const name = document.getElementById('newMenuName').value.trim();
+    const price = parseFloat(document.getElementById('newMenuPrice').value);
+    const imgUrlInput = document.getElementById('newMenuImg').value.trim();
+    const editIdx = parseInt(document.getElementById('editMenuIndex').value, 10);
+
+    if (!name || isNaN(price)) return alert("Please enter valid name and price.");
+
+    const finalImage = uploadedImageBase64 || imgUrlInput || "";
+
+    if (editIdx >= 0) {
+      menu[editIdx] = { id: menu[editIdx].id, name, price, image: finalImage };
+    } else {
+      menu.push({ id: Date.now(), name, price, image: finalImage });
     }
 
-    window.onload = initSystem;
-  </script>
+    localStorage.setItem('cafeMenu', JSON.stringify(menu));
+    await syncPublicCatalogToCloud(true);
+    resetMenuForm();
+    renderMenuTable();
+    renderMenuDropdown();
+    populateAnalyticsDropdown();
+  }
+
+  function editMenuItem(idx) {
+    const m = menu[idx];
+    document.getElementById('newMenuName').value = m.name;
+    document.getElementById('newMenuPrice').value = m.price;
+    document.getElementById('newMenuImg').value = m.image || '';
+    document.getElementById('editMenuIndex').value = idx;
+    document.getElementById('cancelMenuEdit').style.display = 'inline-block';
+  }
+
+  async function deleteMenuItem(idx) {
+    if (confirm("Delete this menu item?")) {
+      menu.splice(idx, 1);
+      localStorage.setItem('cafeMenu', JSON.stringify(menu));
+      await syncPublicCatalogToCloud(true);
+      renderMenuTable();
+      renderMenuDropdown();
+      populateAnalyticsDropdown();
+    }
+  }
+
+  function resetMenuForm() {
+    document.getElementById('newMenuName').value = '';
+    document.getElementById('newMenuPrice').value = '';
+    document.getElementById('newMenuImg').value = '';
+    document.getElementById('menuImageFile').value = '';
+    uploadedImageBase64 = '';
+    document.getElementById('editMenuIndex').value = '-1';
+    document.getElementById('cancelMenuEdit').style.display = 'none';
+  }
+
+  function renderDealsTable() {
+    const tbody = document.getElementById('dealsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = deals.map((d, idx) => `
+      <tr>
+        <td><img src="${d.image || defaultFoodImg}" class="table-thumb" alt="${d.title}" onerror="this.src='${defaultFoodImg}'"></td>
+        <td><b>${d.title}</b><br><small>${d.description || ''}</small></td>
+        <td>Rs. ${d.price}</td>
+        <td>${d.validUntil || 'Always'}</td>
+        <td>
+          <button class="btn btn-sm" onclick="editDealItem(${idx})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDealItem(${idx})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveDealItem() {
+    const title = document.getElementById('dealTitle').value.trim();
+    const desc = document.getElementById('dealDesc').value.trim();
+    const price = parseFloat(document.getElementById('dealPrice').value);
+    const validUntil = document.getElementById('dealValidUntil').value;
+    const img = document.getElementById('dealImg').value.trim();
+    const editIdx = parseInt(document.getElementById('editDealIndex').value, 10);
+
+    if (!title || isNaN(price)) return alert("Please enter deal title and price.");
+
+    const dealObj = { id: editIdx >= 0 ? deals[editIdx].id : Date.now(), title, description: desc, price, validUntil, image: img || "" };
+
+    if (editIdx >= 0) {
+      deals[editIdx] = dealObj;
+    } else {
+      deals.push(dealObj);
+    }
+
+    localStorage.setItem('cafeDeals', JSON.stringify(deals));
+    await syncPublicCatalogToCloud(true);
+    resetDealForm();
+    renderDealsTable();
+  }
+
+  function editDealItem(idx) {
+    const d = deals[idx];
+    document.getElementById('dealTitle').value = d.title;
+    document.getElementById('dealDesc').value = d.description || '';
+    document.getElementById('dealPrice').value = d.price;
+    document.getElementById('dealValidUntil').value = d.validUntil || '';
+    document.getElementById('dealImg').value = d.image || '';
+    document.getElementById('editDealIndex').value = idx;
+    document.getElementById('cancelDealEdit').style.display = 'inline-block';
+  }
+
+  async function deleteDealItem(idx) {
+    if (confirm("Delete this deal?")) {
+      deals.splice(idx, 1);
+      localStorage.setItem('cafeDeals', JSON.stringify(deals));
+      await syncPublicCatalogToCloud(true);
+      renderDealsTable();
+    }
+  }
+
+  function resetDealForm() {
+    document.getElementById('dealTitle').value = '';
+    document.getElementById('dealDesc').value = '';
+    document.getElementById('dealPrice').value = '';
+    document.getElementById('dealValidUntil').value = '';
+    document.getElementById('dealImg').value = '';
+    document.getElementById('editDealIndex').value = '-1';
+    document.getElementById('cancelDealEdit').style.display = 'none';
+  }
+
+  function renderInventoryTable() {
+    const tbody = document.getElementById('inventoryTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = inventory.map((i, idx) => `
+      <tr>
+        <td>${i.name}</td>
+        <td>${i.qty}</td>
+        <td>Rs. ${i.cost}</td>
+        <td>Rs. ${isNaN(parseFloat(i.qty)) ? '0' : (parseFloat(i.qty) * i.cost)}</td>
+        <td>${i.date || 'N/A'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteInventory(${idx})">Delete</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function saveInventoryItem() {
+    const name = document.getElementById('invItemName').value.trim();
+    const qty = document.getElementById('invQty').value.trim();
+    const cost = parseFloat(document.getElementById('invCost').value);
+    const itemDate = document.getElementById('invItemDate').value || new Date().toISOString().slice(0, 10);
+    
+    if (!name || !qty || isNaN(cost)) return alert("Enter valid inventory data.");
+    inventory.push({ name, qty, cost, date: itemDate });
+    localStorage.setItem('cafeInventory', JSON.stringify(inventory));
+    syncErpOnlyToCloud();
+    
+    document.getElementById('invItemName').value = '';
+    document.getElementById('invQty').value = '';
+    document.getElementById('invCost').value = '';
+    document.getElementById('invItemDate').value = new Date().toISOString().slice(0, 10);
+    
+    renderInventoryTable();
+    alert("Stock item saved with date successfully!");
+  }
+
+  function deleteInventory(idx) {
+    inventory.splice(idx, 1);
+    localStorage.setItem('cafeInventory', JSON.stringify(inventory));
+    syncErpOnlyToCloud();
+    renderInventoryTable();
+  }
+
+  function toggleInventoryCustomDate() {
+    const val = document.getElementById('inventoryPeriodFilter').value;
+    document.getElementById('inventoryCustomDateRange').style.display = val === 'custom' ? 'block' : 'none';
+  }
+
+  function downloadInventorySelectedFormat() {
+    const format = document.getElementById('inventoryDownloadFormat').value;
+    const period = document.getElementById('inventoryPeriodFilter').value;
+    
+    let filtered = [...inventory];
+    const now = new Date();
+
+    if (period === 'today') {
+      const todayStr = now.toISOString().slice(0, 10);
+      filtered = filtered.filter(i => i.date === todayStr);
+    } else if (period === 'week') {
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      filtered = filtered.filter(i => i.date >= oneWeekAgo);
+    } else if (period === 'month') {
+      const currentMonthPrefix = now.toISOString().slice(0, 7);
+      filtered = filtered.filter(i => i.date && i.date.startsWith(currentMonthPrefix));
+    } else if (period === 'custom') {
+      const start = document.getElementById('inventoryStartDate').value;
+      const end = document.getElementById('inventoryEndDate').value;
+      if (start && end) {
+        filtered = filtered.filter(i => i.date && i.date >= start && i.date <= end);
+      }
+    }
+
+    if (filtered.length === 0) return alert("No purchase/inventory records found for the selected period.");
+
+    if (format === 'excel') {
+      let dataToExport = filtered.map(i => ({
+        "Item Name": i.name,
+        "Stock Qty / Wt / Litre": i.qty,
+        "Unit Cost (Rs.)": i.cost,
+        "Date Added": i.date || 'N/A'
+      }));
+      let ws = XLSX.utils.json_to_sheet(dataToExport);
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Purchase Details");
+      XLSX.writeFile(wb, "Purchase_Report.xlsx");
+    } else if (format === 'pdf') {
+      const { jsPDF } = window.jspdf;
+      let doc = new jsPDF();
+      doc.text("MR FOOD CAFE NAVEED - Purchase Report", 14, 15);
+      let tableData = filtered.map(i => [i.name, i.qty, `Rs. ${i.cost}`, i.date || 'N/A']);
+      doc.autoTable({ head: [['Item Name', 'Qty/Wt/Litre', 'Unit Cost', 'Date Added']], body: tableData, startY: 20 });
+      doc.save("Purchase_Report.pdf");
+    } else if (format === 'word') {
+      let htmlContent = `<html><head><meta charset='utf-8'></head><body><h3>MR FOOD CAFE NAVEED - Purchase Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Item Name</th><th>Qty/Wt/Litre</th><th>Unit Cost</th><th>Date Added</th></tr>` +
+        filtered.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>Rs. ${i.cost}</td><td>${i.date || 'N/A'}</td></tr>`).join('') +
+        `</table></body></html>`;
+      let blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword' });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement('a');
+      a.href = url;
+      a.download = 'Purchase_Report.doc';
+      a.click();
+    }
+  }
+
+  function toggleCustomDate() {
+    const val = document.getElementById('timeFilter').value;
+    document.getElementById('customDateRange').style.display = val === 'custom' ? 'block' : 'none';
+  }
+
+  function populateAnalyticsDropdown() {
+    const sel = document.getElementById('analyticsItemSelect');
+    if (!sel) return;
+    sel.innerHTML = '<option value="all">-- All Items Combined --</option>' + menu.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+  }
+
+  function updateAnalytics() {
+    const period = document.getElementById('timeFilter').value;
+    const selectedItem = document.getElementById('analyticsItemSelect').value;
+    const now = new Date();
+
+    let filtered = [...sales];
+
+    if (period === 'today') {
+      const todayStr = now.toDateString();
+      filtered = filtered.filter(s => new Date(s.date).toDateString() === todayStr);
+    } else if (period === 'week') {
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      filtered = filtered.filter(s => new Date(s.date) >= oneWeekAgo);
+    } else if (period === 'month') {
+      filtered = filtered.filter(s => {
+        const d = new Date(s.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+    } else if (period === 'year') {
+      filtered = filtered.filter(s => new Date(s.date).getFullYear() === now.getFullYear());
+    } else if (period === 'custom') {
+      const start = document.getElementById('startDate').value;
+      const end = document.getElementById('endDate').value;
+      if (start && end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        endDate.setHours(23, 59, 59, 999);
+        filtered = filtered.filter(s => {
+          const d = new Date(s.date);
+          return d >= startDate && d <= endDate;
+        });
+      }
+    }
+
+    let totalEarnings = 0;
+    let totalQty = 0;
+
+    if (selectedItem === 'all') {
+      document.getElementById('statQtyRow').style.display = 'none';
+      totalEarnings = filtered.reduce((acc, s) => acc + s.total, 0);
+    } else {
+      document.getElementById('statQtyRow').style.display = 'flex';
+      filtered.forEach(s => {
+        s.items.forEach(item => {
+          if (item.name === selectedItem) {
+            totalQty += item.qty;
+            totalEarnings += item.total;
+          }
+        });
+      });
+      document.getElementById('statQty').innerText = totalQty;
+    }
+
+    document.getElementById('statEarnings').innerText = totalEarnings.toFixed(2);
+  }
+
+  function downloadSalesSelectedFormat() {
+    const format = document.getElementById('salesDownloadFormat').value;
+    const period = document.getElementById('timeFilter').value;
+    const selectedItem = document.getElementById('analyticsItemSelect').value;
+    const now = new Date();
+
+    let filtered = [...sales];
+    if (period === 'today') {
+      const todayStr = now.toDateString();
+      filtered = filtered.filter(s => new Date(s.date).toDateString() === todayStr);
+    } else if (period === 'week') {
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      filtered = filtered.filter(s => new Date(s.date) >= oneWeekAgo);
+    } else if (period === 'month') {
+      filtered = filtered.filter(s => {
+        const d = new Date(s.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+    } else if (period === 'year') {
+      filtered = filtered.filter(s => new Date(s.date).getFullYear() === now.getFullYear());
+    } else if (period === 'custom') {
+      const start = document.getElementById('startDate').value;
+      const end = document.getElementById('endDate').value;
+      if (start && end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        endDate.setHours(23, 59, 59, 999);
+        filtered = filtered.filter(s => {
+          const d = new Date(s.date);
+          return d >= startDate && d <= endDate;
+        });
+      }
+    }
+
+    if (filtered.length === 0) return alert("No sales records found for the selected period.");
+
+    if (format === 'excel') {
+      let dataToExport = [];
+      filtered.forEach(s => {
+        s.items.forEach(item => {
+          if (selectedItem === 'all' || item.name === selectedItem) {
+            dataToExport.push({
+              "Invoice #": s.invoiceNo,
+              "Date": new Date(s.date).toLocaleString(),
+              "Customer": s.customer,
+              "Phone": s.phone,
+              "Item Name": item.name,
+              "Qty": item.qty,
+              "Price": item.price,
+              "Total (Rs.)": item.total
+            });
+          }
+        });
+      });
+      let ws = XLSX.utils.json_to_sheet(dataToExport);
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Sales Report");
+      XLSX.writeFile(wb, "Sales_Analytics_Report.xlsx");
+    } else if (format === 'pdf') {
+      const { jsPDF } = window.jspdf;
+      let doc = new jsPDF();
+      doc.text("MR FOOD CAFE NAVEED - Sales Analytics Report", 14, 15);
+      let tableData = [];
+      filtered.forEach(s => {
+        s.items.forEach(item => {
+          if (selectedItem === 'all' || item.name === selectedItem) {
+            tableData.push([s.invoiceNo, s.customer, item.name, item.qty, `Rs. ${item.total}`, new Date(s.date).toLocaleDateString()]);
+          }
+        });
+      });
+      doc.autoTable({ head: [['Invoice', 'Customer', 'Item', 'Qty', 'Total', 'Date']], body: tableData, startY: 20 });
+      doc.save("Sales_Analytics_Report.pdf");
+    } else if (format === 'word') {
+      let htmlContent = `<html><head><meta charset='utf-8'></head><body><h3>MR FOOD CAFE NAVEED - Sales Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Total</th><th>Date</th></tr>`;
+      filtered.forEach(s => {
+        s.items.forEach(item => {
+          if (selectedItem === 'all' || item.name === selectedItem) {
+            htmlContent += `<tr><td>${s.invoiceNo}</td><td>${s.customer}</td><td>${item.name}</td><td>${item.qty}</td><td>Rs. ${item.total}</td><td>${new Date(s.date).toLocaleDateString()}</td></tr>`;
+          }
+        });
+      });
+      htmlContent += `</table></body></html>`;
+      let blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword' });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement('a');
+      a.href = url;
+      a.download = 'Sales_Analytics_Report.doc';
+      a.click();
+    }
+  }
+
+  function renderUsersTable() {
+    const tbody = document.getElementById('usersTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = users.map((u, idx) => `
+      <tr>
+        <td>${u.username} ${u.isLocked ? '<span style="color:var(--danger);font-size:11px;">(Locked)</span>' : ''}</td>
+        <td>${u.role}</td>
+        <td>${u.lastUpdated ? new Date(u.lastUpdated).toLocaleDateString() : 'N/A'}</td>
+        <td>${u.username.toUpperCase() !== 'ADMIN' ? `<button class="btn btn-danger btn-sm" onclick="deleteUser(${idx})">Delete</button>` : 'System Admin'}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function createNewUserAccount() {
+    const u = document.getElementById('newUsername').value.trim();
+    const p = document.getElementById('newUserPass').value;
+    const r = document.getElementById('newUserRole').value;
+    if (!u || !p) return alert("Enter username and password.");
+    if (!validateStrongPassword(p)) return alert("Password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol.");
+    if (users.some(existing => existing.username.toUpperCase() === u.toUpperCase())) {
+      return alert("Username already exists.");
+    }
+    
+    users.push({ username: u, pass: p, role: r, isFirstTime: false, failedAttempts: 0, isLocked: false, lastUpdated: new Date().toISOString() });
+    await saveUsersToCloud();
+    
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newUserPass').value = '';
+    renderUsersTable();
+    alert("User account created and saved permanently across all devices!");
+  }
+
+  async function deleteUser(idx) {
+    if (confirm("Delete this user account?")) {
+      users.splice(idx, 1);
+      await saveUsersToCloud();
+      renderUsersTable();
+    }
+  }
+
+  function toggleBackupCustomDate() {
+    const val = document.getElementById('backupPeriodSelect').value;
+    document.getElementById('backupCustomDateRange').style.display = val === 'custom' ? 'block' : 'none';
+  }
+
+  function downloadSelectedBackup() {
+    const format = document.getElementById('backupFormatSelect').value;
+    const period = document.getElementById('backupPeriodSelect').value;
+    const now = new Date();
+
+    let filteredSales = [...sales];
+    if (period === 'today') {
+      const todayStr = now.toDateString();
+      filteredSales = filteredSales.filter(s => new Date(s.date).toDateString() === todayStr);
+    } else if (period === 'week') {
+      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      filteredSales = filteredSales.filter(s => new Date(s.date) >= oneWeekAgo);
+    } else if (period === 'month') {
+      filteredSales = filteredSales.filter(s => {
+        const d = new Date(s.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+    } else if (period === 'custom') {
+      const start = document.getElementById('backupStartDate').value;
+      const end = document.getElementById('backupEndDate').value;
+      if (start && end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        endDate.setHours(23, 59, 59, 999);
+        filteredSales = filteredSales.filter(s => {
+          const d = new Date(s.date);
+          return d >= startDate && d <= endDate;
+        });
+      }
+    }
+
+    const backupData = {
+      users,
+      menu,
+      deals,
+      inventory,
+      sales: filteredSales,
+      completedOnlineOrders,
+      invoiceCounter
+    };
+
+    if (format === 'json') {
+      let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+      let dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", "CafeNaveed_Backup_" + new Date().toISOString().slice(0, 10) + ".json");
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+    } else if (format === 'excel') {
+      let dataToExport = filteredSales.map(s => ({
+        "Invoice #": s.invoiceNo,
+        "Date": new Date(s.date).toLocaleString(),
+        "Customer": s.customer,
+        "Phone": s.phone,
+        "Total (Rs.)": s.total
+      }));
+      let ws = XLSX.utils.json_to_sheet(dataToExport);
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Backup Sales");
+      XLSX.writeFile(wb, "CafeNaveed_Sales_Backup.xlsx");
+    }
+  }
+
+  function restoreJSONBackup() {
+    const fileInput = document.getElementById('restoreFile');
+    if (!fileInput.files || fileInput.files.length === 0) return alert("Please select a JSON backup file.");
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed.menu) {
+          menu = parsed.menu;
+          localStorage.setItem('cafeMenu', JSON.stringify(menu));
+        }
+        if (parsed.deals) {
+          deals = parsed.deals;
+          localStorage.setItem('cafeDeals', JSON.stringify(deals));
+        }
+        if (parsed.sales) {
+          sales = parsed.sales;
+          localStorage.setItem('cafeSales', JSON.stringify(sales));
+        }
+        if (parsed.inventory) {
+          inventory = parsed.inventory;
+          localStorage.setItem('cafeInventory', JSON.stringify(inventory));
+        }
+        if (parsed.users) {
+          users = parsed.users;
+          localStorage.setItem('cafeUsers', JSON.stringify(users));
+        }
+        if (parsed.completedOnlineOrders) {
+          completedOnlineOrders = parsed.completedOnlineOrders;
+          localStorage.setItem('cafeCompletedOrders', JSON.stringify(completedOnlineOrders));
+        }
+        if (parsed.invoiceCounter) {
+          invoiceCounter = parsed.invoiceCounter;
+          localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
+        }
+        await syncAllToCloud(false);
+        alert("✅ Database restored and synchronized successfully! Reloading system...");
+        location.reload();
+      } catch (err) {
+        alert("Invalid backup file format.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  window.onload = initSystem;
+</script>
 </body>
 </html>
+```[cite: 5]
