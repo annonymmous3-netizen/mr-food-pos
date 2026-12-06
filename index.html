@@ -51,6 +51,7 @@
     .top-bar { background-color: var(--sapphire); color: #FFFFFF; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); z-index: 30; gap: 10px; flex-wrap: wrap; }
     .top-bar-left { display: flex; align-items: center; gap: 10px; }
     .hamburger-btn { width: auto; margin: 0; padding: 6px 11px; font-size: 18px; line-height: 1; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 5px; cursor: pointer; }
+    .top-bar-logo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.85); flex-shrink: 0; }
     .top-bar .brand { font-weight: bold; font-size: 16px; }
     .top-bar .user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -94,6 +95,8 @@
     .pos-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
     .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 12px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 4px; width: 300px; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
     .receipt-container * { color: #000 !important; }
+    .receipt-logo-wrap { text-align: center; margin-bottom: 4px; }
+    .receipt-logo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: inline-block; }
     .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
     .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .item-table th, .item-table td { padding: 3px 0; }
@@ -183,6 +186,10 @@
         page-break-after: avoid !important;
         break-after: avoid !important;
       }
+      .receipt-logo {
+        width: 34px !important;
+        height: 34px !important;
+      }
       .receipt-container table {
         width: 100% !important;
         table-layout: fixed !important;
@@ -260,6 +267,7 @@
     <div class="top-bar">
       <div class="top-bar-left">
         <button class="hamburger-btn" title="Toggle Left Panel" onclick="toggleSidebar()">☰</button>
+        <img id="posTopBarLogo" src="icon-192.png" alt="Logo" class="top-bar-logo" onerror="this.style.display='none';">
         <div class="brand">MR FOOD CAFE NAVEED - ERP Dashboard</div>
       </div>
       <div class="arabic-title" style="color: #fff; margin:0; font-size:15px;">وَاللَّهُ خَيْرُ الرَّازِقِينَ</div>
@@ -313,6 +321,9 @@
             </div>
             <div>
               <div class="receipt-container" id="printableReceipt">
+                <div class="receipt-logo-wrap">
+                  <img src="icon-192.png" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
+                </div>
                 <div class="text-center">
                   <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
                   <p style="font-size:11px; margin:2px 0;">Contact / Jazz Cash: <span id="receiptContactPhone">03000878384</span></p>
@@ -745,7 +756,6 @@
   let currentBill = [];
   let invoiceCounter = parseInt(localStorage.getItem('cafeInvoiceCounter') || '1', 10);
 
-  // ── LEFT SIDEBAR TOGGLE ──
   function toggleSidebar() {
     const sidebar = document.getElementById('leftSidebar');
     const backdrop = document.getElementById('sidebarBackdrop');
@@ -764,7 +774,6 @@
     backdrop.classList.remove('active');
   }
 
-  // ── DAY / NIGHT MODE CONTROLLER ──
   function initDisplayTheme() {
     const savedTheme = localStorage.getItem('cafeTheme') || 'day';
     if (savedTheme === 'night') {
@@ -781,7 +790,6 @@
     document.getElementById('themeToggleBtn').innerText = isNight ? '🌙 Night Mode' : '☀️ Day Mode';
   }
 
-  // Strong password check: 8+ chars, uppercase, lowercase, number, and symbol
   function validateStrongPassword(pass) {
     const hasUpper = /[A-Z]/.test(pass);
     const hasLower = /[a-z]/.test(pass);
@@ -790,7 +798,6 @@
     return hasUpper && hasLower && hasNum && hasSym && pass.length >= 8;
   }
 
-  // ── CROSS-DEVICE USER & ERP CLOUD SYNC ──
   async function fetchUsersFromCloud() {
     try {
       const res = await fetch(`${FIREBASE_DB_URL}/erp/users.json`);
@@ -927,7 +934,6 @@
       return;
     }
 
-    // Lock check: after 5 wrong attempts, require Master Key
     if (userRecord.isLocked || (userRecord.failedAttempts || 0) >= MAX_WRONG_ATTEMPTS) {
       showForgotModal(userRecord.username);
       const fAlert = document.getElementById('forgotAlert');
@@ -936,7 +942,6 @@
       return;
     }
 
-    // First-time default login check (ADMIN / 123456 -> prompt to create strong password)
     if (userRecord.isFirstTime) {
       if (p === '123456') {
         currentUser = userRecord;
@@ -951,7 +956,6 @@
       }
     }
 
-    // Permanent password check (max 5 wrong attempts)
     if (userRecord.pass !== p) {
       userRecord.failedAttempts = (userRecord.failedAttempts || 0) + 1;
       const remaining = MAX_WRONG_ATTEMPTS - userRecord.failedAttempts;
@@ -1276,6 +1280,9 @@
 
     const modalHTML = `
       <div class="receipt-container" style="width: 100%;">
+        <div class="receipt-logo-wrap">
+          <img src="icon-192.png" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
+        </div>
         <div class="text-center">
           <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
           <p style="font-size:11px; margin:2px 0;">Contact / Jazz Cash: ${contactPhone}</p>
