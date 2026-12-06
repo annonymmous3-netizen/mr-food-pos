@@ -316,10 +316,13 @@
               <select id="menuSelect"></select>
               <label>Quantity:</label>
               <input type="number" id="itemQty" value="1" min="1">
-              <label>Discount Percentage (1% to 100% — applied equally to all items):</label>
-              <input type="number" id="discountPercentInput" min="0" max="100" step="any" placeholder="0 to 100%" oninput="applyDiscountToBill()">
               <button class="btn" onclick="addSelectedMenuItem()">+ Add Item to Order</button>
+              <label style="margin-top: 12px;">Deals &amp; Offers:</label>
+              <select id="dealSelect"></select>
+              <button class="btn" onclick="addSelectedDealToOrder()">+ Add Deal to Order</button>
               <button class="btn btn-secondary" onclick="resetCurrentBill()">Clear Current Order</button>
+              <label style="margin-top: 12px;">Add Discount (%):</label>
+              <input type="number" id="discountPercentInput" min="0" max="100" step="any" placeholder="Enter discount percentage" oninput="applyDiscountToBill()">
               <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
               <label>Customer Name:</label>
               <input type="text" id="customerInput" value="Cash" oninput="document.getElementById('receiptCustomerName').innerText = this.value || 'Cash'">
@@ -1194,6 +1197,7 @@
   function postLoginSetup() {
     renderCategorySelect();
     renderMenuDropdown();
+    renderDealsDropdown();
     renderMenuTable();
     renderDealsTable();
     renderInventoryTable();
@@ -1222,6 +1226,68 @@
     const sel = document.getElementById('menuSelect');
     if (!sel) return;
     sel.innerHTML = menu.map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} (${escapeHtml(m.category || 'Burgers')}) - Rs. ${m.price}</option>`).join('');
+  }
+
+  function getCurrentlyAvailableDeals() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return deals.map((deal, index) => ({ deal, index })).filter(({ deal }) => {
+      if (!deal || !String(deal.title || '').trim() || !Number.isFinite(Number(deal.price))) return false;
+      if (!deal.validUntil) return true;
+      const expiry = new Date(`${deal.validUntil}T23:59:59`);
+      return !Number.isNaN(expiry.getTime()) && expiry >= today;
+    });
+  }
+
+  function renderDealsDropdown() {
+    const sel = document.getElementById('dealSelect');
+    const addButton = sel && sel.nextElementSibling;
+    if (!sel) return;
+    const availableDeals = getCurrentlyAvailableDeals();
+    if (!availableDeals.length) {
+      sel.innerHTML = '<option value="">No active deals available</option>';
+      sel.disabled = true;
+      if (addButton && addButton.tagName === 'BUTTON') addButton.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    sel.innerHTML = availableDeals.map(({ deal, index }) =>
+      `<option value="${index}">${escapeHtml(deal.title)} - Rs. ${Number(deal.price).toFixed(2)}</option>`
+    ).join('');
+    if (addButton && addButton.tagName === 'BUTTON') addButton.disabled = false;
+  }
+
+  function addSelectedDealToOrder() {
+    const sel = document.getElementById('dealSelect');
+    if (!sel || sel.value === '') return alert('There are no active deals available to add.');
+    const deal = deals[Number(sel.value)];
+    if (!deal || !getCurrentlyAvailableDeals().some(entry => entry.index === Number(sel.value))) {
+      renderDealsDropdown();
+      return alert('This deal is no longer available. Please select a current deal.');
+    }
+
+    const dealLineName = `Deal: ${String(deal.title).trim()}`;
+    const existing = currentBill.find(item => item.itemType === 'deal' && item.dealId === deal.id);
+    if (existing) {
+      existing.qty += 1;
+      existing.baseTotal = Number(existing.unitPrice) * existing.qty;
+    } else {
+      const dealPrice = Number(deal.price);
+      currentBill.push({
+        name: dealLineName,
+        price: dealPrice,
+        unitPrice: dealPrice,
+        qty: 1,
+        baseTotal: dealPrice,
+        total: dealPrice,
+        itemType: 'deal',
+        dealId: deal.id,
+        dealTitle: String(deal.title).trim(),
+        dealDescription: deal.description || ''
+      });
+    }
+    recalculateBillTotals();
+    renderBillList();
   }
 
   function getActiveDiscountPercent() {
@@ -1890,6 +1956,7 @@
     await syncPublicCatalogToCloud(true);
     resetDealForm();
     renderDealsTable();
+    renderDealsDropdown();
   }
 
   function editDealItem(idx) {
@@ -1911,6 +1978,7 @@
       localStorage.setItem('cafeDeals', JSON.stringify(deals));
       await syncPublicCatalogToCloud(true);
       renderDealsTable();
+      renderDealsDropdown();
     }
   }
 
