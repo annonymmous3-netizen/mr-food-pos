@@ -51,7 +51,7 @@
     .top-bar { background-color: var(--sapphire); color: #FFFFFF; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); z-index: 30; gap: 10px; flex-wrap: wrap; }
     .top-bar-left { display: flex; align-items: center; gap: 10px; }
     .hamburger-btn { width: auto; margin: 0; padding: 6px 11px; font-size: 18px; line-height: 1; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 5px; cursor: pointer; }
-    .top-bar-logo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.85); flex-shrink: 0; }
+    .top-bar-logo { width: 46px; height: 46px; border-radius: 7px; object-fit: contain; background: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.85); flex-shrink: 0; }
     .top-bar .brand { font-weight: bold; font-size: 16px; }
     .top-bar .user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -96,7 +96,7 @@
     .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 12px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 4px; width: 300px; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
     .receipt-container * { color: #000 !important; }
     .receipt-logo-wrap { text-align: center; margin-bottom: 4px; }
-    .receipt-logo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: inline-block; }
+    .receipt-logo { width: 64px; height: 64px; border-radius: 6px; object-fit: contain; display: inline-block; }
     .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
     .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .item-table th, .item-table td { padding: 3px 0; }
@@ -190,8 +190,9 @@
         break-after: avoid !important;
       }
       .receipt-logo {
-        width: 34px !important;
-        height: 34px !important;
+        width: 54px !important;
+        height: 54px !important;
+        object-fit: contain !important;
       }
       .receipt-container table {
         width: 100% !important;
@@ -270,7 +271,7 @@
     <div class="top-bar">
       <div class="top-bar-left">
         <button class="hamburger-btn" title="Toggle Left Panel" onclick="toggleSidebar()">☰</button>
-        <img id="posTopBarLogo" src="icon-192.png" alt="Logo" class="top-bar-logo" onerror="this.style.display='none';">
+        <img id="posTopBarLogo" src="mr-food-cafe-logo.webp" alt="Logo" class="top-bar-logo" onerror="this.style.display='none';">
         <div class="brand">MR FOOD CAFE NAVEED - ERP Dashboard</div>
       </div>
       <div class="arabic-title" style="color: #fff; margin:0; font-size:15px;">وَاللَّهُ خَيْرُ الرَّازِقِينَ</div>
@@ -327,7 +328,7 @@
             <div>
               <div class="receipt-container" id="printableReceipt">
                 <div class="receipt-logo-wrap">
-                  <img src="icon-192.png" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
+                  <img src="mr-food-cafe-logo.webp" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
                 </div>
                 <div class="text-center">
                   <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
@@ -1435,7 +1436,7 @@
     const modalHTML = `
       <div class="receipt-container" style="width: 100%;">
         <div class="receipt-logo-wrap">
-          <img src="icon-192.png" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
+          <img src="mr-food-cafe-logo.webp" alt="Logo" class="receipt-logo" onerror="this.parentElement.style.display='none';">
         </div>
         <div class="text-center">
           <h3 style="margin:2px 0;">MR FOOD CAFE NAVEED</h3>
