@@ -106,6 +106,17 @@
     .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     .data-table th, .data-table td { border: 1px solid var(--border-color); padding: 8px; text-align: left; vertical-align: middle; color: var(--text-dark); }
     .data-table th { background-color: var(--arctic); color: var(--text-dark); }
+    .table-status-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 18px; }
+    @media(max-width:850px){.table-status-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+    @media(max-width:520px){.table-status-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    .table-status-card { border:1px solid var(--border-color);border-radius:16px;padding:13px 8px;background:var(--white);cursor:pointer;min-height:108px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px; }
+    .table-status-card.active { outline:3px solid var(--sapphire); }
+    .table-status-number { display:block;font-size:28px;font-weight:950;color:var(--text-dark);line-height:1.15; }
+    .table-status-customer { display:block;color:#d62828;font-weight:800;margin-top:4px;overflow-wrap:anywhere; }
+    .table-status-serving { display:block;color:#168a45;font-weight:800;font-size:12px;margin-top:3px; }
+    .tables-workspace { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:16px;align-items:start; }
+    #tablePrintableReceipt { max-width:340px;margin:0 auto; }
+    .inventory-alert { border:1px solid #e3a008;background:#fff8df;color:#684b00;border-radius:8px;padding:10px;margin:10px 0; }
     .table-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc; }
     .analytics-box { background: var(--bg-light); border: 1px solid var(--sapphire); padding: 12px; border-radius: 6px; margin-top: 15px; }
     .stat-row { display: flex; justify-content: space-between; font-size: 14px; margin: 6px 0; }
@@ -128,6 +139,7 @@
       .sidebar.open, .sidebar.collapsed.open { transform: translateX(0); }
       .sidebar.collapsed { margin-left: 0; transform: translateX(-100%); }
       .main-content { padding: 14px; }
+      .tables-workspace { grid-template-columns:1fr; }
     }
 
     @media print {
@@ -206,6 +218,16 @@
         overflow-wrap: break-word !important;
         padding: 2px 1px !important;
       }
+    }
+    @media print {
+      body.print-table-mode #authContainer, body.print-table-mode .top-bar, body.print-table-mode .sidebar, body.print-table-mode .sidebar-backdrop, body.print-table-mode .panel-section, body.print-table-mode #tablesPanel > *:not(.tables-workspace) { display:none !important; }
+      body.print-table-mode #tablesPanel .tables-workspace > div:first-child { display:none !important; }
+      body.print-table-mode #tablesPanel .tables-workspace > div:last-child { display:block !important; width:70mm !important; margin:0 auto !important; }
+      body.print-table-mode #tablesPanel { display:block !important; }
+      body.print-table-mode #tablesPanel .tables-workspace { display:block !important; }
+      body.print-table-mode #tablesPanel #tablePrintableReceipt { display:block !important; visibility:visible !important; }
+      body.print-table-mode #appContainer, body.print-table-mode .app-viewport, body.print-table-mode .main-content, body.print-table-mode #tablesPanel, body.print-table-mode #tablePrintableReceipt { display:block !important; width:70mm !important; margin:0 auto !important; padding:0 !important; }
+      body.print-table-mode #tablePrintableReceipt { max-width:70mm !important; border:0 !important; box-shadow:none !important; }
     }
   </style>
 </head>
@@ -508,25 +530,35 @@
           </div>
         </div>
 
-        <!-- Tables Panel: each table has its own persistent unfinished order -->
+        <!-- Tables Panel: ten separate pending orders -->
         <div id="tablesPanel" class="panel-section">
-          <div class="panel-title">Restaurant Tables - 10 Separate Orders</div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px;">
-            <div style="min-width:180px;flex:1;"><label>Select Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
-            <div style="min-width:180px;flex:1;"><label>Select Item:</label><select id="tableMenuSelect"></select></div>
-            <div style="width:100px;"><label>Quantity:</label><input id="tableItemQty" type="number" min="1" value="1"></div>
-            <button class="btn" onclick="addItemToTable()">+ Add Item</button>
+          <div class="panel-title">Restaurant Tables — 10 Separate Orders</div>
+          <div id="tableStatusGrid" class="table-status-grid"></div>
+          <div class="tables-workspace">
+            <div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px;">
+                <div style="min-width:130px;flex:1;"><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
+                <div style="min-width:180px;flex:2;"><label>Select Item:</label><select id="tableMenuSelect"></select></div>
+                <div style="width:90px;"><label>Quantity:</label><input id="tableItemQty" type="number" min="1" value="1"></div>
+                <button class="btn" onclick="addItemToTable()">+ Add Item</button>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <div style="flex:1;min-width:150px;"><label>Deals &amp; Offers:</label><select id="tableDealSelect"></select><button class="btn" onclick="addSelectedDealToTable()">+ Add Deal to Order</button></div>
+                <div style="flex:1;min-width:150px;"><label>Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()"></div>
+                <div style="flex:1;min-width:150px;"><label>Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name" oninput="renderTableStatusCards()"></div>
+                <div style="flex:1;min-width:150px;"><label>Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone" oninput="saveActiveTableMeta()"></div>
+              </div>
+              <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Qty</th><th>Item</th><th>Price</th><th>Total</th><th>Remove</th></tr></thead><tbody id="tableOrderBody"></tbody></table></div>
+              <div style="text-align:right;margin:12px 0;font-size:16px;"><div>Subtotal: Rs. <b id="tableSubtotal">0.00</b></div><div>Discount: Rs. <b id="tableDiscountAmount">0.00</b></div><div>Net Amount: Rs. <b id="tableNetAmount">0.00</b></div></div>
+              <button class="btn btn-secondary" onclick="clearActiveTableOrder()">Clear This Table</button>
+              <button class="btn btn-success" onclick="completeTableOrder()">🖨️ PRINT &amp; COMPLETE TABLE BILL</button>
+              <p style="font-size:12px;margin-top:10px;">Unfinished orders are saved separately for each table. Select any table card above to open its order.</p>
+            </div>
+            <div>
+              <h3 style="text-align:center;margin:0 0 8px;">Live Sales Paid Receipt</h3>
+              <div id="tablePrintableReceipt" class="receipt-container"></div>
+            </div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <div style="flex:1;min-width:180px;"><label>Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()"></div>
-            <div style="flex:1;min-width:180px;"><label>Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name"></div>
-            <div style="flex:1;min-width:180px;"><label>Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone"></div>
-          </div>
-          <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Qty</th><th>Item</th><th>Price</th><th>Total</th><th>Remove</th></tr></thead><tbody id="tableOrderBody"></tbody></table></div>
-          <div style="text-align:right;margin:12px 0;font-size:16px;"><div>Subtotal: Rs. <b id="tableSubtotal">0.00</b></div><div>Discount: Rs. <b id="tableDiscountAmount">0.00</b></div><div>Net Amount: Rs. <b id="tableNetAmount">0.00</b></div></div>
-          <button class="btn btn-secondary" onclick="clearActiveTableOrder()">Clear This Table</button>
-          <button class="btn btn-success" onclick="completeTableOrder()">🖨️ PRINT & COMPLETE TABLE BILL</button>
-          <p style="font-size:12px;margin-top:10px;">Unfinished orders are saved separately for each table. Switching tables will not clear another table's items.</p>
         </div>
 
         <!-- Menu Manager Panel -->
@@ -545,6 +577,10 @@
             <input type="text" id="newMenuName" placeholder="e.g. Zinger Burger">
             <label>Item Price (Rs.):</label>
             <input type="number" id="newMenuPrice" placeholder="e.g. 300">
+            <label>Deduct Stock Category (optional):</label>
+            <select id="newMenuStockCategory"><option value="">No stock tracking</option></select>
+            <label>Stock units used per item:</label>
+            <input type="number" id="newMenuStockUse" min="0.01" step="0.01" value="1">
             <label>Image Path / URL:</label>
             <input type="text" id="newMenuImg" placeholder="images/zinger.webp or https://...">
             <label>Or Upload Small Photo from Device (Auto-compressed):</label>
@@ -638,6 +674,9 @@
         <div id="inventoryPanel" class="panel-section admin-only">
           <div class="panel-title">Manual Inventory & Purchase Manager</div>
           <div style="max-width: 500px;">
+            <label>Inventory Category:</label>
+            <div style="display:flex;gap:6px;align-items:center;"><select id="invCategorySelect" style="flex:1;"></select><button type="button" class="btn" style="width:auto;" onclick="addInventoryCategory()">+ Add Category</button></div>
+            <label>New Category (for + Add Category):</label><input id="newInventoryCategory" placeholder="e.g. Burger Buns">
             <label>Item / Ingredient Name:</label>
             <input type="text" id="invItemName" placeholder="e.g. Chicken Buns">
             <label>Stock Quantity / Weight / Litre:</label>
@@ -672,9 +711,10 @@
             </select>
             <button class="btn btn-success" style="margin-top: 5px;" onclick="downloadInventorySelectedFormat()">📥 Download Purchase Details</button>
           </div>
+          <div id="inventoryAlerts" aria-live="polite"></div>
           <table class="data-table" style="margin-top:20px;">
             <thead>
-              <tr><th>Item Name</th><th>Stock Qty/Wt/Litre</th><th>Unit Cost</th><th>Total Value</th><th>Date Added</th><th>Action</th></tr>
+              <tr><th>Item Name</th><th>Category</th><th>Stock Qty</th><th>Unit Cost</th><th>Total Value</th><th>Date Added</th><th>Action</th></tr>
             </thead>
             <tbody id="inventoryTableBody"></tbody>
           </table>
@@ -819,6 +859,7 @@
   ];
   let deals = JSON.parse(localStorage.getItem('cafeDeals')) || [];
   let inventory = JSON.parse(localStorage.getItem('cafeInventory')) || [];
+  let inventoryCategories = JSON.parse(localStorage.getItem('cafeInventoryCategories')) || []; 
   let sales = JSON.parse(localStorage.getItem('cafeSales')) || [];
   let completedOnlineOrders = JSON.parse(localStorage.getItem('cafeCompletedOrders')) || [];
   let pendingOnlineOrders = [];
@@ -959,10 +1000,8 @@
             users = rec.users;
             localStorage.setItem('cafeUsers', JSON.stringify(users));
           }
-          if (Array.isArray(rec.inventory)) {
-            inventory = rec.inventory;
-            localStorage.setItem('cafeInventory', JSON.stringify(inventory));
-          }
+          if (Array.isArray(rec.inventory)) { inventory = rec.inventory; localStorage.setItem('cafeInventory', JSON.stringify(inventory)); }
+          if (Array.isArray(rec.inventoryCategories)) { inventoryCategories = rec.inventoryCategories; localStorage.setItem('cafeInventoryCategories', JSON.stringify(inventoryCategories)); }
           if (rec.tableOrders && typeof rec.tableOrders === 'object') { tableOrders = rec.tableOrders; for (let tn=1; tn<=10; tn++) if (!Array.isArray(tableOrders[tn])) tableOrders[tn]=[]; localStorage.setItem('cafeTableOrders', JSON.stringify(tableOrders)); }
           if (Array.isArray(rec.sales)) {
             sales = rec.sales;
@@ -1238,7 +1277,7 @@
     renderDealsDropdown();
     renderMenuTable();
     renderDealsTable();
-    renderInventoryTable();
+    renderInventoryCategorySelects(); renderInventoryTable(); renderInventoryAlerts();
     renderUsersTable();
     populateAnalyticsDropdown();
     fetchOnlineOrders(false);
@@ -1352,17 +1391,63 @@
       item.total = baseLineTotal;
       item.discountedUnitPrice = unitPrice;
     });
-    const subtotal = currentBill.reduce((sum, item) => sum + Number(item.baseTotal || 0), 0);
-    const actualDiscount = Math.min(discount, subtotal);
-    if (currentBill.length && actualDiscount > 0) {
-      let remaining = actualDiscount;
-      currentBill.forEach((item, idx) => {
-        const base = Number(item.baseTotal || 0);
-        const share = idx === currentBill.length - 1 ? remaining : +(actualDiscount * (base / (subtotal || 1))).toFixed(2);
-        remaining -= share;
-        item.total = Math.max(0, +(base - share).toFixed(2));
-      });
-    }
+  }
+
+
+  function getInventoryCategoryStock(category) {
+    if (!category) return Infinity;
+    return inventory.filter(x => String(x.category || '').toLowerCase() === String(category).toLowerCase())
+      .reduce((sum, x) => sum + Math.max(0, parseFloat(String(x.qty).replace(/[^0-9.]/g,'')) || 0), 0);
+  }
+  function stockStatusForMenuItem(item, qty=1) {
+    if (!item || !item.stockCategory) return {ok:true, available:Infinity, needed:0};
+    const available = getInventoryCategoryStock(item.stockCategory);
+    const needed = Math.max(0.01, Number(item.stockUse || 1)) * qty;
+    return {ok:available >= needed, available, needed, category:item.stockCategory};
+  }
+  function notifyOutOfStock(item) {
+    const s=stockStatusForMenuItem(item,1);
+    alert(`Stock finished: ${s.category || 'required ingredient'} is not available. ${item.name} cannot be added to an order until new stock is entered.`);
+  }
+  function consumeStockForItems(items) {
+    (items || []).forEach(sold => {
+      const m=menu.find(x=>x.name===sold.name);
+      if (!m || !m.stockCategory) return;
+      let remaining=Math.max(0.01,Number(m.stockUse||1))*Math.max(1,Number(sold.qty||1));
+      const rows=inventory.filter(x=>String(x.category||'').toLowerCase()===String(m.stockCategory).toLowerCase());
+      for (const row of rows) {
+        if (remaining<=0) break;
+        const raw=String(row.qty); const unit=(raw.match(/[^0-9.].*$/)||[''])[0];
+        const current=Math.max(0,parseFloat(raw.replace(/[^0-9.]/g,''))||0);
+        const used=Math.min(current,remaining); row.qty=`${+(current-used).toFixed(2)}${unit}`; remaining-=used;
+      }
+    });
+    localStorage.setItem('cafeInventory',JSON.stringify(inventory));
+    renderInventoryTable(); renderInventoryAlerts();
+    syncErpOnlyToCloud(); syncPublicCatalogToCloud(false).catch(()=>{});
+  }
+  function renderInventoryCategorySelects() {
+    const cats=[...new Set([...inventoryCategories,...inventory.map(x=>x.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    inventoryCategories=cats; localStorage.setItem('cafeInventoryCategories',JSON.stringify(cats));
+    const invSel=document.getElementById('invCategorySelect');
+    if(invSel) invSel.innerHTML=cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="">Add a category first</option>';
+    const menuSel=document.getElementById('newMenuStockCategory');
+    if(menuSel){const old=menuSel.value;menuSel.innerHTML='<option value="">No stock tracking</option>'+cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');if(cats.includes(old))menuSel.value=old;}
+  }
+  async function addInventoryCategory() {
+    const input=document.getElementById('newInventoryCategory'); const name=input.value.trim();
+    if(!name)return alert('Enter a category name first.');
+    if(!inventoryCategories.some(c=>c.toLowerCase()===name.toLowerCase())) inventoryCategories.push(name);
+    localStorage.setItem('cafeInventoryCategories',JSON.stringify(inventoryCategories));
+    renderInventoryCategorySelects(); document.getElementById('invCategorySelect').value=name; input.value='';
+    await syncErpOnlyToCloud();
+  }
+  function renderInventoryAlerts() {
+    const box=document.getElementById('inventoryAlerts'); if(!box)return;
+    const cats=[...new Set(inventory.map(x=>x.category).filter(Boolean))];
+    const allCats=[...new Set([...cats,...inventoryCategories,...menu.map(m=>m.stockCategory).filter(Boolean)])];
+    const alerts=allCats.map(c=>({category:c,qty:getInventoryCategoryStock(c)})).filter(x=>x.qty<=5);
+    box.innerHTML=alerts.length?alerts.map(x=>`<div class="inventory-alert">⚠️ <b>${escapeHtml(x.category)}</b> stock is ${x.qty<=0?'finished':'low'} — remaining: ${x.qty}. Add new stock to restore sales.</div>`).join(''):'<div style="color:#168a45;padding:8px;">✓ No low-stock alerts.</div>';
   }
 
   function addSelectedMenuItem() {
@@ -1370,8 +1455,8 @@
     const qty = parseInt(document.getElementById('itemQty').value, 10) || 1;
     const itemObj = menu.find(m => m.name === name);
     if (!itemObj) return;
-
     const existing = currentBill.find(i => i.name === name);
+    const stockCheck=stockStatusForMenuItem(itemObj,qty+(existing?Number(existing.qty):0)); if(!stockCheck.ok){notifyOutOfStock(itemObj);return;}
     if (existing) {
       existing.qty += qty;
     } else {
@@ -1402,7 +1487,7 @@
 
     tbody.innerHTML = currentBill.map((item, idx) => {
       const baseLine = Number(item.baseTotal !== undefined ? item.baseTotal : (item.price * item.qty));
-      const finalLine = Number(item.total);
+      const finalLine = baseLine;
       rawSub += baseLine;
       netTotal += finalLine;
       const displayPrice = `${item.price}`;
@@ -1434,7 +1519,7 @@
     if (deliveryRow) deliveryRow.style.display = delivery > 0 ? 'table-row' : 'none';
     const deliveryCell = document.getElementById('receiptDeliveryAmount');
     if (deliveryCell) deliveryCell.innerText = delivery.toFixed(2);
-    document.getElementById('netAmount').innerText = (netTotal + delivery).toFixed(2);
+    document.getElementById('netAmount').innerText = Math.max(0, rawSub - discountAmt + delivery).toFixed(2);
   }
 
   function removeBillItem(idx) {
@@ -1458,12 +1543,13 @@
 
   async function processAndPrint() {
     if (currentBill.length === 0) return alert("Current order bill is empty!");
+    if (!editingInvoiceNo) { for (const sold of currentBill) { const m=menu.find(x=>x.name===sold.name); if(m&&m.stockCategory&&!stockStatusForMenuItem(m,sold.qty).ok){notifyOutOfStock(m);return;} } }
     recalculateBillTotals();
     const currentInvNum = editingInvoiceNo || String(invoiceCounter).padStart(6, '0');
     const pct = getActiveDiscountPercent();
     const deliveryCharge = getCurrentDeliveryCharge();
     const rawSub = +currentBill.reduce((sum, i) => sum + (Number(i.baseTotal !== undefined ? i.baseTotal : (i.price * i.qty))), 0).toFixed(2);
-    const itemNet = +currentBill.reduce((sum, i) => sum + Number(i.total), 0).toFixed(2);
+    const itemNet = Math.max(0, +(rawSub - Math.min(pct, rawSub)).toFixed(2));
     const net = +(itemNet + deliveryCharge).toFixed(2);
     const discountAmt = Math.min(pct, rawSub);
     const saleRecord = {
@@ -1481,7 +1567,7 @@
       editedAt: editingInvoiceNo ? new Date().toISOString() : undefined
     };
     if (editingInvoiceNo) { const ix = sales.findIndex(x => String(x.invoiceNo) === String(editingInvoiceNo)); if (ix >= 0) sales[ix] = saleRecord; editingInvoiceNo = null; }
-    else { sales.push(saleRecord); invoiceCounter++; }
+    else { sales.push(saleRecord); consumeStockForItems(currentBill); invoiceCounter++; }
     localStorage.setItem('cafeSales', JSON.stringify(sales));
     localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
     document.getElementById('invoiceNo').innerText = currentInvNum;
@@ -1683,20 +1769,31 @@
     document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
   }
 
-  function persistTableOrders() { localStorage.setItem('cafeTableOrders', JSON.stringify(tableOrders)); syncErpOnlyToCloud(); }
+  function persistTableOrders() { localStorage.setItem('cafeTableOrders', JSON.stringify(tableOrders)); syncErpOnlyToCloud(); renderTableStatusCards(); }
   function initTablesPanel() {
     const sel=document.getElementById('activeTableSelect'); if(!sel) return;
     sel.innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">Table ${i+1}</option>`).join('');
     sel.value=String(activeTableNumber);
-    const menuSel=document.getElementById('tableMenuSelect'); menuSel.innerHTML=menu.map(m=>`<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} - Rs. ${Number(m.price).toFixed(2)}</option>`).join('');
-    renderTableOrder();
+    refreshTableSelectors(); renderTableOrder(); renderTableStatusCards();
   }
-  function switchActiveTable() { activeTableNumber=Number(document.getElementById('activeTableSelect').value)||1; document.getElementById('tableDiscountInput').value=0; renderTableOrder(); }
-  function addItemToTable() { const name=document.getElementById('tableMenuSelect').value; const m=menu.find(x=>x.name===name); if(!m)return; const qty=Math.max(1,parseInt(document.getElementById('tableItemQty').value,10)||1); const arr=tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[]); const ex=arr.find(x=>x.name===m.name); if(ex)ex.qty+=qty; else arr.push({name:m.name,price:Number(m.price),qty}); persistTableOrders(); renderTableOrder(); }
-  function renderTableOrder() { const arr=tableOrders[activeTableNumber]||[]; const body=document.getElementById('tableOrderBody'); if(!body)return; body.innerHTML=arr.map((it,i)=>`<tr><td>${it.qty}</td><td>${escapeHtml(it.name)}</td><td>${Number(it.price).toFixed(2)}</td><td>${(Number(it.price)*Number(it.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${i})">×</button></td></tr>`).join('')||'<tr><td colspan="5">No items added to this table yet.</td></tr>'; const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0); const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0)); document.getElementById('tableSubtotal').innerText=sub.toFixed(2); document.getElementById('tableDiscountAmount').innerText=disc.toFixed(2); document.getElementById('tableNetAmount').innerText=(sub-disc).toFixed(2); }
-  function removeTableItem(i) { tableOrders[activeTableNumber].splice(i,1); persistTableOrders(); renderTableOrder(); }
-  function clearActiveTableOrder() { if(!confirm(`Clear unfinished order for Table ${activeTableNumber}?`))return; tableOrders[activeTableNumber]=[]; persistTableOrders(); renderTableOrder(); }
-  async function completeTableOrder() { const arr=tableOrders[activeTableNumber]||[]; if(!arr.length)return alert('This table has no items.'); const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0); const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0)); const total=+(sub-disc).toFixed(2); const inv=String(invoiceCounter).padStart(6,'0'); const sale={invoiceNo:inv,date:new Date().toISOString(),customer:document.getElementById('tableCustomerInput').value||`Table ${activeTableNumber}`,phone:document.getElementById('tablePhoneInput').value||'N/A',items:arr.map(x=>({...x,unitPrice:Number(x.price),baseTotal:Number(x.price)*Number(x.qty),total:Number(x.price)*Number(x.qty)})),subTotal:+sub.toFixed(2),discountPercent:0,discountAmount:disc,deliveryCharge:0,total,type:'table',tableNumber:activeTableNumber}; sales.push(sale); invoiceCounter++; localStorage.setItem('cafeSales',JSON.stringify(sales)); localStorage.setItem('cafeInvoiceCounter',invoiceCounter); currentBill=sale.items.map(x=>({...x})); editingInvoiceNo=null; document.getElementById('discountPercentInput').value=disc; document.getElementById('deliveryChargeInput').value=0; document.getElementById('customerInput').value=sale.customer; document.getElementById('customerPhoneInput').value=sale.phone; document.getElementById('receiptCustomerName').innerText=sale.customer; document.getElementById('receiptCustomerPhoneDisplay').innerText=sale.phone; document.getElementById('invoiceNo').innerText=inv; renderBillList(); await syncErpOnlyToCloud(); window.print(); tableOrders[activeTableNumber]=[]; persistTableOrders(); document.getElementById('tableDiscountInput').value=0; renderTableOrder(); document.getElementById('invoiceNo').innerText=String(invoiceCounter).padStart(6,'0'); renderAllReceiptsTable(); }
+  function refreshTableSelectors(){
+    const menuSel=document.getElementById('tableMenuSelect'); if(menuSel) menuSel.innerHTML=menu.map(m=>`<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} - Rs. ${Number(m.price).toFixed(2)}</option>`).join('');
+    const dealSel=document.getElementById('tableDealSelect'); if(dealSel) dealSel.innerHTML=deals.map((d,i)=>`<option value="${i}">${escapeHtml(d.title)} - Rs. ${Number(d.price).toFixed(2)}</option>`).join('') || '<option value="">No active deals available</option>';
+  }
+  function saveActiveTableMeta(){tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();}
+  function selectTable(n){activeTableNumber=Number(n)||1;document.getElementById('activeTableSelect').value=String(activeTableNumber);document.getElementById('tableDiscountInput').value=0;const meta=tableOrders[activeTableNumber+'_meta']||{};document.getElementById('tableCustomerInput').value=meta.customer||'';document.getElementById('tablePhoneInput').value=meta.phone||'';renderTableOrder();renderTableStatusCards();}
+  function switchActiveTable() { selectTable(document.getElementById('activeTableSelect').value); }
+  function renderTableStatusCards(){
+    const grid=document.getElementById('tableStatusGrid');if(!grid)return;
+    grid.innerHTML=Array.from({length:10},(_,i)=>{const n=i+1,arr=tableOrders[n]||[],meta=tableOrders[n+'_meta']||{};const active=arr.length>0;const customer=String(meta.customer||'').trim();return `<button type="button" class="table-status-card ${n===activeTableNumber?'active':''}" onclick="selectTable(${n})"><span class="table-status-number">TABLE ${n}</span>${active&&customer?`<span class="table-status-customer">${escapeHtml(customer)}</span>`:''}${active?'<span class="table-status-serving">Status: Serving</span>':''}</button>`;}).join('');
+  }
+  function addItemToTable() { const name=document.getElementById('tableMenuSelect').value; const m=menu.find(x=>x.name===name);if(!m)return;const qty=Math.max(1,parseInt(document.getElementById('tableItemQty').value,10)||1);const arr=tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[]);const ex=arr.find(x=>x.name===m.name);const check=stockStatusForMenuItem(m,qty+(ex?Number(ex.qty):0));if(!check.ok){notifyOutOfStock(m);return;}if(ex)ex.qty+=qty;else arr.push({name:m.name,price:Number(m.price),qty});tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();renderTableOrder();}
+  function dealStockAvailable(deal, qty=1){const parts=deal&&(deal.items||deal.menuItems||deal.products);if(!Array.isArray(parts))return true;for(const part of parts){const name=typeof part==='string'?part:(part.name||part.title);const amount=typeof part==='string'?1:(Number(part.qty||part.quantity||1)*qty);const m=menu.find(x=>x.name===name);if(m&&m.stockCategory&&!stockStatusForMenuItem(m,amount).ok){notifyOutOfStock(m);return false;}}return true;}
+  function addSelectedDealToTable(){const i=Number(document.getElementById('tableDealSelect').value);const d=deals[i];if(!d)return alert('No active deal selected.');if(!dealStockAvailable(d,1))return;const arr=tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[]);const ex=arr.find(x=>x.name===d.title);if(ex)ex.qty+=1;else arr.push({name:d.title,price:Number(d.price),qty:1,isDeal:true});persistTableOrders();renderTableOrder();}
+  function renderTableOrder(){const arr=tableOrders[activeTableNumber]||[];const body=document.getElementById('tableOrderBody');if(!body)return;body.innerHTML=arr.map((it,i)=>`<tr><td>${it.qty}</td><td>${escapeHtml(it.name)}</td><td>${Number(it.price).toFixed(2)}</td><td>${(Number(it.price)*Number(it.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${i})">×</button></td></tr>`).join('')||'<tr><td colspan="5">No items added to this table yet.</td></tr>';const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0);const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));document.getElementById('tableSubtotal').innerText=sub.toFixed(2);document.getElementById('tableDiscountAmount').innerText=disc.toFixed(2);document.getElementById('tableNetAmount').innerText=(sub-disc).toFixed(2);const meta=tableOrders[activeTableNumber+'_meta']||{};const cust=document.getElementById('tableCustomerInput').value.trim()||meta.customer||`Table ${activeTableNumber}`;const phone=document.getElementById('tablePhoneInput').value.trim()||meta.phone||'N/A';const inv=String(invoiceCounter).padStart(6,'0');const items=arr.map(x=>({...x,unitPrice:Number(x.price),baseTotal:Number(x.price)*Number(x.qty),total:Number(x.price)*Number(x.qty)}));renderBillList();const receipt=document.getElementById('printableReceipt');const preview=document.getElementById('tablePrintableReceipt');if(receipt&&preview){const oldBill=currentBill,oldDiscount=document.getElementById('discountPercentInput').value,oldDelivery=document.getElementById('deliveryChargeInput').value;currentBill=items;document.getElementById('discountPercentInput').value=disc;document.getElementById('deliveryChargeInput').value=0;document.getElementById('invoiceNo').innerText=inv;document.getElementById('receiptCustomerName').innerText=cust;document.getElementById('receiptCustomerPhoneDisplay').innerText=phone;renderBillList();preview.innerHTML=receipt.innerHTML;currentBill=oldBill;document.getElementById('discountPercentInput').value=oldDiscount;document.getElementById('deliveryChargeInput').value=oldDelivery;renderBillList();}renderTableStatusCards();}
+  function removeTableItem(i){tableOrders[activeTableNumber].splice(i,1);persistTableOrders();renderTableOrder();}
+  function clearActiveTableOrder(){if(!confirm(`Clear unfinished order for Table ${activeTableNumber}?`))return;tableOrders[activeTableNumber]=[];tableOrders[activeTableNumber+'_meta']={};persistTableOrders();document.getElementById('tableCustomerInput').value='';document.getElementById('tablePhoneInput').value='';renderTableOrder();}
+  async function completeTableOrder(){const arr=tableOrders[activeTableNumber]||[];if(!arr.length)return alert('This table has no items.');for(const it of arr){const m=menu.find(x=>x.name===it.name);if(m&&m.stockCategory&&!stockStatusForMenuItem(m,it.qty).ok){notifyOutOfStock(m);return;}}const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0);const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));const total=+(sub-disc).toFixed(2);const inv=String(invoiceCounter).padStart(6,'0');const customer=document.getElementById('tableCustomerInput').value||`Table ${activeTableNumber}`;const phone=document.getElementById('tablePhoneInput').value||'N/A';const items=arr.map(x=>({...x,unitPrice:Number(x.price),baseTotal:Number(x.price)*Number(x.qty),total:Number(x.price)*Number(x.qty)}));const sale={invoiceNo:inv,date:new Date().toISOString(),customer,phone,items,subTotal:+sub.toFixed(2),discountPercent:0,discountAmount:disc,deliveryCharge:0,total,type:'table',tableNumber:activeTableNumber};sales.push(sale);consumeStockForItems(items);invoiceCounter++;localStorage.setItem('cafeSales',JSON.stringify(sales));localStorage.setItem('cafeInvoiceCounter',invoiceCounter);const preview=document.getElementById('tablePrintableReceipt');const previous=preview.innerHTML;const originalBill=currentBill;const oldDiscount=document.getElementById('discountPercentInput').value;const oldDelivery=document.getElementById('deliveryChargeInput').value;currentBill=items.map(x=>({...x}));document.getElementById('discountPercentInput').value=disc;document.getElementById('deliveryChargeInput').value=0;document.getElementById('invoiceNo').innerText=inv;document.getElementById('receiptCustomerName').innerText=customer;document.getElementById('receiptCustomerPhoneDisplay').innerText=phone;renderBillList();preview.innerHTML=document.getElementById('printableReceipt').innerHTML;await syncErpOnlyToCloud();document.body.classList.add('print-table-mode');window.print();document.body.classList.remove('print-table-mode');currentBill=originalBill;document.getElementById('discountPercentInput').value=oldDiscount;document.getElementById('deliveryChargeInput').value=oldDelivery;preview.innerHTML=previous;tableOrders[activeTableNumber]=[];tableOrders[activeTableNumber+'_meta']={};persistTableOrders();document.getElementById('tableDiscountInput').value=0;document.getElementById('tableCustomerInput').value='';document.getElementById('tablePhoneInput').value='';renderTableOrder();document.getElementById('invoiceNo').innerText=String(invoiceCounter).padStart(6,'0');renderAllReceiptsTable();}
 
   function switchOnlineTab(tab) {
     if (tab === 'pending') {
@@ -1785,7 +1882,9 @@
     const idx = pendingOnlineOrders.findIndex(o => String(o.orderKey || o.orderId) === String(orderIdentifier));
     if (idx === -1) return;
     
-    const completedOrder = pendingOnlineOrders.splice(idx, 1)[0];
+    const completedOrder = pendingOnlineOrders[idx];
+    for (const sold of (completedOrder.items || [])) { const m=menu.find(x=>x.name===sold.name); if(m&&m.stockCategory&&!stockStatusForMenuItem(m,sold.qty||1).ok){return alert(`Cannot complete online order: ${m.stockCategory} stock is finished for ${m.name}.`);} }
+    pendingOnlineOrders.splice(idx,1);
     const assignedInvoiceNo = String(invoiceCounter).padStart(6, '0');
     const orderKey = completedOrder.orderKey || `ORD_${completedOrder.orderId}`;
     
@@ -1798,6 +1897,7 @@
     localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
     document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
 
+    consumeStockForItems(completedOrder.items || []);
     sales.push({
       invoiceNo: assignedInvoiceNo,
       date: completedOrder.completedAt,
@@ -1836,6 +1936,7 @@
       categories: categories,
       menu: menu,
       deals: deals,
+      stockAvailability: Object.fromEntries([...new Set(inventory.map(x=>x.category).filter(Boolean))].map(c=>[c,getInventoryCategoryStock(c)])),
       contactPhone: contactPhone,
       updatedAt: new Date().toISOString()
     };
@@ -1856,6 +1957,7 @@
       invoiceCounter: invoiceCounter,
       sales: sales,
       inventory: inventory,
+      inventoryCategories: inventoryCategories,
       tableOrders: tableOrders
     };
 
@@ -1969,6 +2071,8 @@
     const name = document.getElementById('newMenuName').value.trim();
     const category = document.getElementById('newMenuCategory').value || categories[0] || "Burgers";
     const price = parseFloat(document.getElementById('newMenuPrice').value);
+    const stockCategory = document.getElementById('newMenuStockCategory').value || '';
+    const stockUse = Math.max(0.01, Number(document.getElementById('newMenuStockUse').value) || 1);
     const imgUrlInput = document.getElementById('newMenuImg').value.trim();
     const editIdx = parseInt(document.getElementById('editMenuIndex').value, 10);
 
@@ -1977,9 +2081,9 @@
     const finalImage = uploadedImageBase64 || imgUrlInput || "";
 
     if (editIdx >= 0) {
-      menu[editIdx] = { id: menu[editIdx].id, name, category, price, image: finalImage };
+      menu[editIdx] = { ...menu[editIdx], id: menu[editIdx].id, name, category, price, image: finalImage, stockCategory, stockUse };
     } else {
-      menu.push({ id: Date.now(), name, category, price, image: finalImage });
+      menu.push({ id: Date.now(), name, category, price, image: finalImage, stockCategory, stockUse });
     }
 
     menu.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true }));
@@ -1996,6 +2100,7 @@
     renderCategorySelect(m.category || 'Burgers');
     document.getElementById('newMenuName').value = m.name;
     document.getElementById('newMenuPrice').value = m.price;
+    renderInventoryCategorySelects(); document.getElementById('newMenuStockCategory').value=m.stockCategory||''; document.getElementById('newMenuStockUse').value=m.stockUse||1;
     document.getElementById('newMenuImg').value = m.image || '';
     document.getElementById('editMenuIndex').value = idx;
     document.getElementById('cancelMenuEdit').style.display = 'inline-block';
@@ -2017,6 +2122,7 @@
     document.getElementById('customCategoryInput').value = '';
     document.getElementById('newMenuName').value = '';
     document.getElementById('newMenuPrice').value = '';
+    document.getElementById('newMenuStockCategory').value = ''; document.getElementById('newMenuStockUse').value = '1';
     document.getElementById('newMenuImg').value = '';
     document.getElementById('menuImageFile').value = '';
     uploadedImageBase64 = '';
@@ -2108,6 +2214,7 @@
     tbody.innerHTML = inventory.map((i, idx) => `
       <tr>
         <td>${escapeHtml(i.name)}</td>
+        <td>${escapeHtml(i.category || 'Uncategorized')}</td>
         <td>${escapeHtml(String(i.qty))}</td>
         <td>Rs. ${i.cost}</td>
         <td>Rs. ${isNaN(parseFloat(i.qty)) ? '0' : (parseFloat(i.qty) * i.cost)}</td>
@@ -2122,9 +2229,9 @@
     const qty = document.getElementById('invQty').value.trim();
     const cost = parseFloat(document.getElementById('invCost').value);
     const itemDate = document.getElementById('invItemDate').value || new Date().toISOString().slice(0, 10);
-    
-    if (!name || !qty || isNaN(cost)) return alert("Enter valid inventory data.");
-    inventory.push({ name, qty, cost, date: itemDate });
+    const category = document.getElementById('invCategorySelect').value;
+    if (!name || !qty || isNaN(cost) || !category) return alert("Enter item name, category, quantity and valid cost.");
+    inventory.push({ name, category, qty, cost, date: itemDate });
     localStorage.setItem('cafeInventory', JSON.stringify(inventory));
     syncErpOnlyToCloud();
     
@@ -2133,7 +2240,7 @@
     document.getElementById('invCost').value = '';
     document.getElementById('invItemDate').value = new Date().toISOString().slice(0, 10);
     
-    renderInventoryTable();
+    renderInventoryCategorySelects(); renderInventoryTable(); renderInventoryAlerts(); syncPublicCatalogToCloud(false).catch(()=>{});
     alert("Stock item saved with date successfully!");
   }
 
@@ -2141,7 +2248,7 @@
     inventory.splice(idx, 1);
     localStorage.setItem('cafeInventory', JSON.stringify(inventory));
     syncErpOnlyToCloud();
-    renderInventoryTable();
+    renderInventoryTable(); renderInventoryAlerts(); syncPublicCatalogToCloud(false).catch(()=>{});
   }
 
   function toggleInventoryCustomDate() {
