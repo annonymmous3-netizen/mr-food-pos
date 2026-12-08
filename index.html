@@ -551,7 +551,7 @@
           <div id="tableDetailView" style="display:none;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;">
               <h3 id="tableDetailHeading" style="margin:0;">Table 1 Details</h3>
-              <button type="button" class="btn btn-secondary" onclick="backToTableGrid()">← Back to All Tables</button>
+              <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()" style="min-height:44px;font-weight:800;border:2px solid #58938E;background:#EAF5F4;color:#245B57;">← Return to All Tables (Keep Pending Order)</button>
             </div>
             <div class="tables-workspace">
             <div>
@@ -1632,8 +1632,12 @@
       localStorage.setItem('cafeSales', JSON.stringify(sales));
       localStorage.setItem('cafeInvoiceCounter', String(invoiceCounter));
       document.getElementById('invoiceNo').innerText = currentInvNum;
-      await syncErpOnlyToCloud();
+      // Open the print dialog immediately; do not make the customer wait for cloud sync.
       window.print();
+      // Local sale and invoice number are already saved. Sync in the background.
+      Promise.resolve().then(() => syncErpOnlyToCloud()).catch(error => {
+        console.error('Background POS sync failed; local sale remains saved:', error);
+      });
       resetCurrentBill();
       document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
       renderAllReceiptsTable();
@@ -1866,7 +1870,17 @@
   }
   function saveActiveTableMeta(){tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();}
   function selectTable(n){activeTableNumber=Number(n)||1;document.getElementById('activeTableSelect').value=String(activeTableNumber);document.getElementById('tableDiscountInput').value=0;const meta=tableOrders[activeTableNumber+'_meta']||{};document.getElementById('tableCustomerInput').value=meta.customer||'';document.getElementById('tablePhoneInput').value=meta.phone||'';document.getElementById('tableStatusGrid').style.display='none';document.getElementById('tableDetailView').style.display='block';document.getElementById('tableDetailHeading').innerText=`Table ${activeTableNumber} Details`;renderTableOrder();renderTableStatusCards();}
-  function backToTableGrid(){document.getElementById('tableDetailView').style.display='none';document.getElementById('tableStatusGrid').style.display='grid';renderTableStatusCards();}
+  function backToTableGrid(){
+    // Save the currently opened table's customer details without completing or clearing its order.
+    const meta = tableOrders[activeTableNumber+'_meta'] || {};
+    meta.customer = document.getElementById('tableCustomerInput')?.value.trim() || '';
+    meta.phone = document.getElementById('tablePhoneInput')?.value.trim() || '';
+    tableOrders[activeTableNumber+'_meta'] = meta;
+    persistTableOrders();
+    document.getElementById('tableDetailView').style.display='none';
+    document.getElementById('tableStatusGrid').style.display='grid';
+    renderTableStatusCards();
+  }
   function switchActiveTable() { selectTable(document.getElementById('activeTableSelect').value); }
   function renderTableStatusCards(){
     const grid=document.getElementById('tableStatusGrid');if(!grid)return;
@@ -1981,9 +1995,12 @@
         document.getElementById('receiptCustomerPhoneDisplay').innerText = phone;
         renderBillList();
         preview.innerHTML = document.getElementById('printableReceipt').innerHTML;
-        await syncErpOnlyToCloud();
         document.body.classList.add('print-table-mode');
+        // Print from the locally saved sale immediately; cloud sync runs in the background.
         window.print();
+        Promise.resolve().then(() => syncErpOnlyToCloud()).catch(error => {
+          console.error('Background table sync failed; local sale remains saved:', error);
+        });
       } catch (error) {
         console.error('Table bill sync/print error:',error);
         alert('The table sale was saved, but syncing or printing encountered a problem. Please check the receipt in See Receipts.');
