@@ -228,6 +228,20 @@
       body.print-table-mode #tablesPanel #tablePrintableReceipt { display:block !important; visibility:visible !important; }
       body.print-table-mode #appContainer, body.print-table-mode .app-viewport, body.print-table-mode .main-content, body.print-table-mode #tablesPanel, body.print-table-mode #tablePrintableReceipt { display:block !important; width:70mm !important; margin:0 auto !important; padding:0 !important; }
       body.print-table-mode #tablePrintableReceipt { max-width:70mm !important; border:0 !important; box-shadow:none !important; }
+      body.print-table-mode #tablesPanel,
+      body.print-table-mode #tablesPanel.panel-section,
+      body.print-table-mode #tablesPanel #tablePrintableReceipt {
+        display:block !important; visibility:visible !important; position:static !important;
+        width:70mm !important; max-width:70mm !important; margin:0 auto !important; padding:0 !important;
+      }
+      body.print-table-mode #tablesPanel .tables-workspace,
+      body.print-table-mode #tablesPanel .tables-workspace > div:last-child {
+        display:block !important; visibility:visible !important;
+        width:70mm !important; max-width:70mm !important; margin:0 auto !important; padding:0 !important;
+      }
+      body.print-table-mode #tablePrintableReceipt,
+      body.print-table-mode #tablePrintableReceipt * { visibility:visible !important; }
+
     }
   </style>
 </head>
@@ -532,9 +546,14 @@
 
         <!-- Tables Panel: ten separate pending orders -->
         <div id="tablesPanel" class="panel-section">
-          <div class="panel-title">Restaurant Tables — 10 Separate Orders</div>
+          <div class="panel-title">Restaurant Tables</div>
           <div id="tableStatusGrid" class="table-status-grid"></div>
-          <div class="tables-workspace">
+          <div id="tableDetailView" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;">
+              <h3 id="tableDetailHeading" style="margin:0;">Table 1 Details</h3>
+              <button type="button" class="btn btn-secondary" onclick="backToTableGrid()">← Back to All Tables</button>
+            </div>
+            <div class="tables-workspace">
             <div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px;">
                 <div style="min-width:130px;flex:1;"><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
@@ -557,6 +576,7 @@
             <div>
               <h3 style="text-align:center;margin:0 0 8px;">Live Sales Paid Receipt</h3>
               <div id="tablePrintableReceipt" class="receipt-container"></div>
+            </div>
             </div>
           </div>
         </div>
@@ -843,6 +863,12 @@
   let currentUser = null;
   let currentModalReceiptObj = null;
   let onlinePollTimer = null;
+  // Prevent rapid repeated taps from creating duplicate bills, print dialogs, or invoice allocations.
+  let billPrintInProgress = false;
+  let tablePrintInProgress = false;
+  let receiptReprintInProgress = false;
+  const onlineCompletionInProgress = new Set();
+  let onlineFetchInProgress = false;
 
   let users = JSON.parse(localStorage.getItem('cafeUsers')) || [
     { username: 'ADMIN', pass: '123456', role: 'Admin', isFirstTime: true, failedAttempts: 0, isLocked: false, lastUpdated: new Date().toISOString() }
@@ -870,6 +896,17 @@
   let tableOrders = JSON.parse(localStorage.getItem('cafeTableOrders')) || {};
   for (let tn = 1; tn <= 10; tn++) if (!Array.isArray(tableOrders[tn])) tableOrders[tn] = []; 
   let invoiceCounter = parseInt(localStorage.getItem('cafeInvoiceCounter') || '1', 10);
+
+  // Keep one shared next-invoice sequence across POS, Tables, and completed online orders.
+  function getNextInvoiceNumber() {
+    const highestSaved = (Array.isArray(sales) ? sales : []).reduce((max, sale) => {
+      const n = parseInt(String(sale && sale.invoiceNo || '').replace(/[^0-9]/g, ''), 10);
+      return Number.isFinite(n) ? Math.max(max, n) : max;
+    }, 0);
+    invoiceCounter = Math.max(parseInt(invoiceCounter, 10) || 1, highestSaved + 1);
+    localStorage.setItem('cafeInvoiceCounter', String(invoiceCounter));
+    return String(invoiceCounter).padStart(6, '0');
+  }
 
   function ensureCategoriesSync() {
     defaultCategories.forEach(cat => {
@@ -1542,41 +1579,68 @@
   }
 
   async function processAndPrint() {
+    if (billPrintInProgress) return;
     if (currentBill.length === 0) return alert("Current order bill is empty!");
-    if (!editingInvoiceNo) { for (const sold of currentBill) { const m=menu.find(x=>x.name===sold.name); if(m&&m.stockCategory&&!stockStatusForMenuItem(m,sold.qty).ok){notifyOutOfStock(m);return;} } }
-    recalculateBillTotals();
-    const currentInvNum = editingInvoiceNo || String(invoiceCounter).padStart(6, '0');
-    const pct = getActiveDiscountPercent();
-    const deliveryCharge = getCurrentDeliveryCharge();
-    const rawSub = +currentBill.reduce((sum, i) => sum + (Number(i.baseTotal !== undefined ? i.baseTotal : (i.price * i.qty))), 0).toFixed(2);
-    const itemNet = Math.max(0, +(rawSub - Math.min(pct, rawSub)).toFixed(2));
-    const net = +(itemNet + deliveryCharge).toFixed(2);
-    const discountAmt = Math.min(pct, rawSub);
-    const saleRecord = {
-      invoiceNo: currentInvNum,
-      date: new Date().toISOString(),
-      customer: document.getElementById('customerInput').value || 'Cash',
-      phone: document.getElementById('customerPhoneInput').value || 'N/A',
-      items: currentBill.map(i => ({ ...i })),
-      subTotal: rawSub,
-      discountPercent: pct,
-      discountAmount: discountAmt,
-      deliveryCharge: deliveryCharge,
-      total: net,
-      type: 'manual',
-      editedAt: editingInvoiceNo ? new Date().toISOString() : undefined
-    };
-    if (editingInvoiceNo) { const ix = sales.findIndex(x => String(x.invoiceNo) === String(editingInvoiceNo)); if (ix >= 0) sales[ix] = saleRecord; editingInvoiceNo = null; }
-    else { sales.push(saleRecord); consumeStockForItems(currentBill); invoiceCounter++; }
-    localStorage.setItem('cafeSales', JSON.stringify(sales));
-    localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
-    document.getElementById('invoiceNo').innerText = currentInvNum;
-
-    await syncErpOnlyToCloud();
-    window.print();
-    resetCurrentBill();
-    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
-    renderAllReceiptsTable();
+    billPrintInProgress = true;
+    const button = document.querySelector('#posPanel button[onclick="processAndPrint()"]');
+    if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '⏳ Preparing receipt...'; }
+    try {
+      if (!editingInvoiceNo) {
+        for (const sold of currentBill) {
+          const m = menu.find(x => x.name === sold.name);
+          if (m && m.stockCategory && !stockStatusForMenuItem(m, sold.qty).ok) { notifyOutOfStock(m); return; }
+        }
+      }
+      recalculateBillTotals();
+      // New sales use the next shared invoice number exactly once. Edits retain their original number.
+      const currentInvNum = editingInvoiceNo || getNextInvoiceNumber();
+      const pct = getActiveDiscountPercent();
+      const deliveryCharge = getCurrentDeliveryCharge();
+      const rawSub = +currentBill.reduce((sum, i) => sum + Number(i.baseTotal !== undefined ? i.baseTotal : (i.price * i.qty)), 0).toFixed(2);
+      const itemNet = Math.max(0, +(rawSub - Math.min(pct, rawSub)).toFixed(2));
+      const net = +(itemNet + deliveryCharge).toFixed(2);
+      const discountAmt = Math.min(pct, rawSub);
+      const saleRecord = {
+        invoiceNo: currentInvNum,
+        date: new Date().toISOString(),
+        customer: document.getElementById('customerInput').value || 'Cash',
+        phone: document.getElementById('customerPhoneInput').value || 'N/A',
+        items: currentBill.map(i => ({ ...i })),
+        subTotal: rawSub,
+        discountPercent: pct,
+        discountAmount: discountAmt,
+        deliveryCharge: deliveryCharge,
+        total: net,
+        type: 'manual',
+        editedAt: editingInvoiceNo ? new Date().toISOString() : undefined
+      };
+      if (editingInvoiceNo) {
+        const ix = sales.findIndex(x => String(x.invoiceNo) === String(editingInvoiceNo));
+        if (ix >= 0) sales[ix] = saleRecord;
+        else { sales.push(saleRecord); }
+        editingInvoiceNo = null;
+      } else {
+        // Idempotency check: do not create a second sale if the same invoice was already saved.
+        if (sales.some(x => String(x.invoiceNo) === String(currentInvNum))) {
+          alert(`Invoice #${currentInvNum} already exists. It will not be added or numbered again.`);
+          return;
+        }
+        sales.push(saleRecord);
+        consumeStockForItems(currentBill);
+        invoiceCounter++;
+      }
+      localStorage.setItem('cafeSales', JSON.stringify(sales));
+      localStorage.setItem('cafeInvoiceCounter', String(invoiceCounter));
+      document.getElementById('invoiceNo').innerText = currentInvNum;
+      await syncErpOnlyToCloud();
+      window.print();
+      resetCurrentBill();
+      document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+      renderAllReceiptsTable();
+    } finally {
+      billPrintInProgress = false;
+      if (button) { button.disabled = false; button.innerText = button.dataset.originalText || '🖨️ PRINT & COMPLETE BILL'; delete button.dataset.originalText; }
+    }
   }
 
   function toggleReceiptsCustomDate() {
@@ -1678,7 +1742,7 @@
     const found = sales.find(s => String(s.invoiceNo) === String(invNo));
     if (!found) return;
     currentModalReceiptObj = found;
-    const pct = Number(found.discountPercent || 0);
+    const hasDiscount = Number(found.discountAmount || 0) > 0;
     const subVal = found.subTotal !== undefined ? Number(found.subTotal).toFixed(2) : Number(found.total).toFixed(2);
     const discVal = found.discountAmount !== undefined ? Number(found.discountAmount).toFixed(2) : '0.00';
 
@@ -1726,7 +1790,7 @@
             <td>Sub Total:</td>
             <td class="text-right">${subVal}</td>
           </tr>
-          ${pct > 0 ? `<tr><td>Discount (Rs.):</td><td class="text-right">-${discVal}</td></tr>` : ''}
+          ${hasDiscount ? `<tr><td>Discount (Rs.):</td><td class="text-right">-${discVal}</td></tr>` : ''}
           <tr>
             <td><b>Net Amount:</b></td>
             <td class="text-right"><b>Rs. ${Number(found.total).toFixed(2)}</b></td>
@@ -1754,7 +1818,8 @@
   }
 
   function reprintModalReceipt() {
-    if (!currentModalReceiptObj) return;
+    if (!currentModalReceiptObj || receiptReprintInProgress) return;
+    receiptReprintInProgress = true;
     closeReceiptModal();
     document.getElementById('invoiceNo').innerText = currentModalReceiptObj.invoiceNo;
     document.getElementById('receiptCustomerName').innerText = currentModalReceiptObj.customer;
@@ -1764,9 +1829,13 @@
     const deliveryEl = document.getElementById('deliveryChargeInput'); if (deliveryEl) deliveryEl.value = currentModalReceiptObj.deliveryCharge || 0;
     currentBill = currentModalReceiptObj.items.map(i => ({ ...i }));
     renderBillList();
-    window.print();
-    resetCurrentBill();
-    document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+    try {
+      window.print();
+    } finally {
+      resetCurrentBill();
+      document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6, '0');
+      receiptReprintInProgress = false;
+    }
   }
 
   function persistTableOrders() { localStorage.setItem('cafeTableOrders', JSON.stringify(tableOrders)); syncErpOnlyToCloud(); renderTableStatusCards(); }
@@ -1775,13 +1844,29 @@
     sel.innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">Table ${i+1}</option>`).join('');
     sel.value=String(activeTableNumber);
     refreshTableSelectors(); renderTableOrder(); renderTableStatusCards();
+    document.getElementById('tableStatusGrid').style.display='grid';
+    document.getElementById('tableDetailView').style.display='none';
   }
-  function refreshTableSelectors(){
-    const menuSel=document.getElementById('tableMenuSelect'); if(menuSel) menuSel.innerHTML=menu.map(m=>`<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} - Rs. ${Number(m.price).toFixed(2)}</option>`).join('');
-    const dealSel=document.getElementById('tableDealSelect'); if(dealSel) dealSel.innerHTML=deals.map((d,i)=>`<option value="${i}">${escapeHtml(d.title)} - Rs. ${Number(d.price).toFixed(2)}</option>`).join('') || '<option value="">No active deals available</option>';
+  function refreshTableSelectors() {
+    const menuSel = document.getElementById('tableMenuSelect');
+    if (menuSel) menuSel.innerHTML = menu.map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} - Rs. ${Number(m.price).toFixed(2)}</option>`).join('') || '<option value="">No menu items available</option>';
+    const dealSel = document.getElementById('tableDealSelect');
+    const addButton = dealSel && dealSel.nextElementSibling;
+    if (!dealSel) return;
+    const availableDeals = getCurrentlyAvailableDeals();
+    if (!availableDeals.length) {
+      dealSel.innerHTML = '<option value="">No active deals available</option>';
+      dealSel.disabled = true;
+      if (addButton) addButton.disabled = true;
+      return;
+    }
+    dealSel.disabled = false;
+    dealSel.innerHTML = availableDeals.map(({deal,index}) => `<option value="${index}">${escapeHtml(deal.title)} - Rs. ${Number(deal.price).toFixed(2)}</option>`).join('');
+    if (addButton) addButton.disabled = false;
   }
   function saveActiveTableMeta(){tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();}
-  function selectTable(n){activeTableNumber=Number(n)||1;document.getElementById('activeTableSelect').value=String(activeTableNumber);document.getElementById('tableDiscountInput').value=0;const meta=tableOrders[activeTableNumber+'_meta']||{};document.getElementById('tableCustomerInput').value=meta.customer||'';document.getElementById('tablePhoneInput').value=meta.phone||'';renderTableOrder();renderTableStatusCards();}
+  function selectTable(n){activeTableNumber=Number(n)||1;document.getElementById('activeTableSelect').value=String(activeTableNumber);document.getElementById('tableDiscountInput').value=0;const meta=tableOrders[activeTableNumber+'_meta']||{};document.getElementById('tableCustomerInput').value=meta.customer||'';document.getElementById('tablePhoneInput').value=meta.phone||'';document.getElementById('tableStatusGrid').style.display='none';document.getElementById('tableDetailView').style.display='block';document.getElementById('tableDetailHeading').innerText=`Table ${activeTableNumber} Details`;renderTableOrder();renderTableStatusCards();}
+  function backToTableGrid(){document.getElementById('tableDetailView').style.display='none';document.getElementById('tableStatusGrid').style.display='grid';renderTableStatusCards();}
   function switchActiveTable() { selectTable(document.getElementById('activeTableSelect').value); }
   function renderTableStatusCards(){
     const grid=document.getElementById('tableStatusGrid');if(!grid)return;
@@ -1789,11 +1874,143 @@
   }
   function addItemToTable() { const name=document.getElementById('tableMenuSelect').value; const m=menu.find(x=>x.name===name);if(!m)return;const qty=Math.max(1,parseInt(document.getElementById('tableItemQty').value,10)||1);const arr=tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[]);const ex=arr.find(x=>x.name===m.name);const check=stockStatusForMenuItem(m,qty+(ex?Number(ex.qty):0));if(!check.ok){notifyOutOfStock(m);return;}if(ex)ex.qty+=qty;else arr.push({name:m.name,price:Number(m.price),qty});tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();renderTableOrder();}
   function dealStockAvailable(deal, qty=1){const parts=deal&&(deal.items||deal.menuItems||deal.products);if(!Array.isArray(parts))return true;for(const part of parts){const name=typeof part==='string'?part:(part.name||part.title);const amount=typeof part==='string'?1:(Number(part.qty||part.quantity||1)*qty);const m=menu.find(x=>x.name===name);if(m&&m.stockCategory&&!stockStatusForMenuItem(m,amount).ok){notifyOutOfStock(m);return false;}}return true;}
-  function addSelectedDealToTable(){const i=Number(document.getElementById('tableDealSelect').value);const d=deals[i];if(!d)return alert('No active deal selected.');if(!dealStockAvailable(d,1))return;const arr=tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[]);const ex=arr.find(x=>x.name===d.title);if(ex)ex.qty+=1;else arr.push({name:d.title,price:Number(d.price),qty:1,isDeal:true});persistTableOrders();renderTableOrder();}
-  function renderTableOrder(){const arr=tableOrders[activeTableNumber]||[];const body=document.getElementById('tableOrderBody');if(!body)return;body.innerHTML=arr.map((it,i)=>`<tr><td>${it.qty}</td><td>${escapeHtml(it.name)}</td><td>${Number(it.price).toFixed(2)}</td><td>${(Number(it.price)*Number(it.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${i})">×</button></td></tr>`).join('')||'<tr><td colspan="5">No items added to this table yet.</td></tr>';const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0);const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));document.getElementById('tableSubtotal').innerText=sub.toFixed(2);document.getElementById('tableDiscountAmount').innerText=disc.toFixed(2);document.getElementById('tableNetAmount').innerText=(sub-disc).toFixed(2);const meta=tableOrders[activeTableNumber+'_meta']||{};const cust=document.getElementById('tableCustomerInput').value.trim()||meta.customer||`Table ${activeTableNumber}`;const phone=document.getElementById('tablePhoneInput').value.trim()||meta.phone||'N/A';const inv=String(invoiceCounter).padStart(6,'0');const items=arr.map(x=>({...x,unitPrice:Number(x.price),baseTotal:Number(x.price)*Number(x.qty),total:Number(x.price)*Number(x.qty)}));renderBillList();const receipt=document.getElementById('printableReceipt');const preview=document.getElementById('tablePrintableReceipt');if(receipt&&preview){const oldBill=currentBill,oldDiscount=document.getElementById('discountPercentInput').value,oldDelivery=document.getElementById('deliveryChargeInput').value;currentBill=items;document.getElementById('discountPercentInput').value=disc;document.getElementById('deliveryChargeInput').value=0;document.getElementById('invoiceNo').innerText=inv;document.getElementById('receiptCustomerName').innerText=cust;document.getElementById('receiptCustomerPhoneDisplay').innerText=phone;renderBillList();preview.innerHTML=receipt.innerHTML;currentBill=oldBill;document.getElementById('discountPercentInput').value=oldDiscount;document.getElementById('deliveryChargeInput').value=oldDelivery;renderBillList();}renderTableStatusCards();}
+  function addSelectedDealToTable() {
+    const sel = document.getElementById('tableDealSelect');
+    if (!sel || sel.value === '') return alert('There are no active deals available to add.');
+    const dealIndex = Number(sel.value);
+    const deal = deals[dealIndex];
+    if (!deal || !getCurrentlyAvailableDeals().some(entry => entry.index === dealIndex)) {
+      refreshTableSelectors();
+      return alert('This deal is no longer available. Please select a current deal.');
+    }
+    if (!dealStockAvailable(deal, 1)) return;
+    const arr = tableOrders[activeTableNumber] || (tableOrders[activeTableNumber] = []);
+    const dealId = deal.id !== undefined ? deal.id : `deal-${dealIndex}`;
+    const existing = arr.find(item => item.itemType === 'deal' && String(item.dealId) === String(dealId));
+    if (existing) {
+      existing.qty = Number(existing.qty || 0) + 1;
+      existing.baseTotal = Number(existing.price) * existing.qty;
+      existing.total = existing.baseTotal;
+    } else {
+      const price = Number(deal.price) || 0;
+      arr.push({name:`Deal: ${String(deal.title).trim()}`,price,unitPrice:price,qty:1,baseTotal:price,total:price,itemType:'deal',isDeal:true,dealId,dealTitle:String(deal.title).trim(),dealDescription:deal.description || ''});
+    }
+    saveActiveTableMeta();
+    persistTableOrders();
+    renderTableOrder();
+  }
+  function renderTableOrder() {
+    const arr = tableOrders[activeTableNumber] || [];
+    const body = document.getElementById('tableOrderBody');
+    if (!body) return;
+    body.innerHTML = arr.map((item,index) => `<tr><td>${Number(item.qty)||0}</td><td>${escapeHtml(item.name)}</td><td>${Number(item.price).toFixed(2)}</td><td>${(Number(item.price)*Number(item.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${index})">×</button></td></tr>`).join('') || '<tr><td colspan="5">No items added to this table yet.</td></tr>';
+    const subtotal = arr.reduce((sum,item) => sum + Number(item.price)*Number(item.qty),0);
+    const discount = Math.min(subtotal,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));
+    document.getElementById('tableSubtotal').innerText = subtotal.toFixed(2);
+    document.getElementById('tableDiscountAmount').innerText = discount.toFixed(2);
+    document.getElementById('tableNetAmount').innerText = Math.max(0,subtotal-discount).toFixed(2);
+    const meta = tableOrders[activeTableNumber+'_meta'] || {};
+    const customer = document.getElementById('tableCustomerInput').value.trim() || meta.customer || `Table ${activeTableNumber}`;
+    const phone = document.getElementById('tablePhoneInput').value.trim() || meta.phone || 'N/A';
+    const items = arr.map(item => ({...item,unitPrice:Number(item.unitPrice!==undefined?item.unitPrice:item.price),baseTotal:Number(item.price)*Number(item.qty),total:Number(item.price)*Number(item.qty)}));
+    const receipt = document.getElementById('printableReceipt');
+    const preview = document.getElementById('tablePrintableReceipt');
+    if (receipt && preview) {
+      const saved = {bill:currentBill,discount:document.getElementById('discountPercentInput').value,delivery:document.getElementById('deliveryChargeInput').value,invoice:document.getElementById('invoiceNo').innerText,customer:document.getElementById('receiptCustomerName').innerText,phone:document.getElementById('receiptCustomerPhoneDisplay').innerText};
+      try {
+        currentBill = items;
+        document.getElementById('discountPercentInput').value = discount;
+        document.getElementById('deliveryChargeInput').value = 0;
+        document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6,'0');
+        document.getElementById('receiptCustomerName').innerText = customer;
+        document.getElementById('receiptCustomerPhoneDisplay').innerText = phone;
+        renderBillList();
+        preview.innerHTML = receipt.innerHTML;
+      } finally {
+        currentBill = saved.bill;
+        document.getElementById('discountPercentInput').value = saved.discount;
+        document.getElementById('deliveryChargeInput').value = saved.delivery;
+        document.getElementById('invoiceNo').innerText = saved.invoice;
+        document.getElementById('receiptCustomerName').innerText = saved.customer;
+        document.getElementById('receiptCustomerPhoneDisplay').innerText = saved.phone;
+        renderBillList();
+      }
+    }
+    renderTableStatusCards();
+  }
   function removeTableItem(i){tableOrders[activeTableNumber].splice(i,1);persistTableOrders();renderTableOrder();}
   function clearActiveTableOrder(){if(!confirm(`Clear unfinished order for Table ${activeTableNumber}?`))return;tableOrders[activeTableNumber]=[];tableOrders[activeTableNumber+'_meta']={};persistTableOrders();document.getElementById('tableCustomerInput').value='';document.getElementById('tablePhoneInput').value='';renderTableOrder();}
-  async function completeTableOrder(){const arr=tableOrders[activeTableNumber]||[];if(!arr.length)return alert('This table has no items.');for(const it of arr){const m=menu.find(x=>x.name===it.name);if(m&&m.stockCategory&&!stockStatusForMenuItem(m,it.qty).ok){notifyOutOfStock(m);return;}}const sub=arr.reduce((a,x)=>a+Number(x.price)*Number(x.qty),0);const disc=Math.min(sub,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));const total=+(sub-disc).toFixed(2);const inv=String(invoiceCounter).padStart(6,'0');const customer=document.getElementById('tableCustomerInput').value||`Table ${activeTableNumber}`;const phone=document.getElementById('tablePhoneInput').value||'N/A';const items=arr.map(x=>({...x,unitPrice:Number(x.price),baseTotal:Number(x.price)*Number(x.qty),total:Number(x.price)*Number(x.qty)}));const sale={invoiceNo:inv,date:new Date().toISOString(),customer,phone,items,subTotal:+sub.toFixed(2),discountPercent:0,discountAmount:disc,deliveryCharge:0,total,type:'table',tableNumber:activeTableNumber};sales.push(sale);consumeStockForItems(items);invoiceCounter++;localStorage.setItem('cafeSales',JSON.stringify(sales));localStorage.setItem('cafeInvoiceCounter',invoiceCounter);const preview=document.getElementById('tablePrintableReceipt');const previous=preview.innerHTML;const originalBill=currentBill;const oldDiscount=document.getElementById('discountPercentInput').value;const oldDelivery=document.getElementById('deliveryChargeInput').value;currentBill=items.map(x=>({...x}));document.getElementById('discountPercentInput').value=disc;document.getElementById('deliveryChargeInput').value=0;document.getElementById('invoiceNo').innerText=inv;document.getElementById('receiptCustomerName').innerText=customer;document.getElementById('receiptCustomerPhoneDisplay').innerText=phone;renderBillList();preview.innerHTML=document.getElementById('printableReceipt').innerHTML;await syncErpOnlyToCloud();document.body.classList.add('print-table-mode');window.print();document.body.classList.remove('print-table-mode');currentBill=originalBill;document.getElementById('discountPercentInput').value=oldDiscount;document.getElementById('deliveryChargeInput').value=oldDelivery;preview.innerHTML=previous;tableOrders[activeTableNumber]=[];tableOrders[activeTableNumber+'_meta']={};persistTableOrders();document.getElementById('tableDiscountInput').value=0;document.getElementById('tableCustomerInput').value='';document.getElementById('tablePhoneInput').value='';renderTableOrder();document.getElementById('invoiceNo').innerText=String(invoiceCounter).padStart(6,'0');renderAllReceiptsTable();}
+  async function completeTableOrder() {
+    if (tablePrintInProgress) return;
+    const arr = tableOrders[activeTableNumber] || [];
+    if (!arr.length) return alert('This table has no items.');
+    tablePrintInProgress = true;
+    const button = document.querySelector('#tableDetailView button[onclick="completeTableOrder()"]');
+    if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '⏳ Preparing receipt...'; }
+    try {
+      for (const item of arr) {
+        const menuItem = menu.find(entry => entry.name === item.name);
+        if (menuItem && menuItem.stockCategory && !stockStatusForMenuItem(menuItem,item.qty).ok) { notifyOutOfStock(menuItem); return; }
+      }
+      const subtotal = +arr.reduce((sum,item)=>sum+Number(item.price)*Number(item.qty),0).toFixed(2);
+      const discountAmount = Math.min(subtotal,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));
+      const total = +Math.max(0,subtotal-discountAmount).toFixed(2);
+      const invoiceNo = getNextInvoiceNumber();
+      if (sales.some(x => String(x.invoiceNo) === invoiceNo)) {
+        alert(`Invoice #${invoiceNo} already exists. Please refresh cloud records before completing another bill.`);
+        return;
+      }
+      const customer = document.getElementById('tableCustomerInput').value.trim() || `Table ${activeTableNumber}`;
+      const phone = document.getElementById('tablePhoneInput').value.trim() || 'N/A';
+      const items = arr.map(item=>({...item,unitPrice:Number(item.unitPrice!==undefined?item.unitPrice:item.price),baseTotal:Number(item.price)*Number(item.qty),total:Number(item.price)*Number(item.qty)}));
+      const sale = {invoiceNo,date:new Date().toISOString(),customer,phone,items,subTotal:subtotal,discountPercent:0,discountAmount,deliveryCharge:0,total,type:'table',tableNumber:activeTableNumber};
+      sales.push(sale);
+      consumeStockForItems(items);
+      invoiceCounter++;
+      localStorage.setItem('cafeSales',JSON.stringify(sales));
+      localStorage.setItem('cafeInvoiceCounter',String(invoiceCounter));
+      const preview = document.getElementById('tablePrintableReceipt');
+      const previousPreview = preview.innerHTML;
+      const saved = {bill:currentBill,discount:document.getElementById('discountPercentInput').value,delivery:document.getElementById('deliveryChargeInput').value,invoice:document.getElementById('invoiceNo').innerText,customer:document.getElementById('receiptCustomerName').innerText,phone:document.getElementById('receiptCustomerPhoneDisplay').innerText};
+      try {
+        currentBill = items.map(item=>({...item}));
+        document.getElementById('discountPercentInput').value = discountAmount;
+        document.getElementById('deliveryChargeInput').value = 0;
+        document.getElementById('invoiceNo').innerText = invoiceNo;
+        document.getElementById('receiptCustomerName').innerText = customer;
+        document.getElementById('receiptCustomerPhoneDisplay').innerText = phone;
+        renderBillList();
+        preview.innerHTML = document.getElementById('printableReceipt').innerHTML;
+        await syncErpOnlyToCloud();
+        document.body.classList.add('print-table-mode');
+        window.print();
+      } catch (error) {
+        console.error('Table bill sync/print error:',error);
+        alert('The table sale was saved, but syncing or printing encountered a problem. Please check the receipt in See Receipts.');
+      } finally {
+        document.body.classList.remove('print-table-mode');
+        currentBill = saved.bill;
+        document.getElementById('discountPercentInput').value = saved.discount;
+        document.getElementById('deliveryChargeInput').value = saved.delivery;
+        document.getElementById('invoiceNo').innerText = String(invoiceCounter).padStart(6,'0');
+        document.getElementById('receiptCustomerName').innerText = saved.customer;
+        document.getElementById('receiptCustomerPhoneDisplay').innerText = saved.phone;
+        preview.innerHTML = previousPreview;
+        renderBillList();
+      }
+      tableOrders[activeTableNumber] = [];
+      tableOrders[activeTableNumber+'_meta'] = {};
+      persistTableOrders();
+      document.getElementById('tableDiscountInput').value = 0;
+      document.getElementById('tableCustomerInput').value = '';
+      document.getElementById('tablePhoneInput').value = '';
+      renderTableOrder();
+      renderAllReceiptsTable();
+    } finally {
+      tablePrintInProgress = false;
+      if (button) { button.disabled = false; button.innerText = button.dataset.originalText || '🖨️ PRINT & COMPLETE TABLE BILL'; delete button.dataset.originalText; }
+    }
+  }
 
   function switchOnlineTab(tab) {
     if (tab === 'pending') {
@@ -1811,20 +2028,29 @@
   }
 
   async function fetchOnlineOrders(userAlert = false) {
+    if (onlineFetchInProgress) return false;
+    onlineFetchInProgress = true;
     try {
-      const res = await fetch(`${FIREBASE_DB_URL}/orders.json`);
-      if (res.ok) {
-        const ordersObj = await res.json();
-        pendingOnlineOrders = ordersObj ? Object.values(ordersObj).filter(Boolean) : [];
+      const res = await fetch(`${FIREBASE_DB_URL}/orders.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Online orders request failed: ${res.status}`);
+      const ordersObj = await res.json();
+      pendingOnlineOrders = ordersObj
+        ? (Array.isArray(ordersObj) ? ordersObj : Object.entries(ordersObj).map(([key, value]) => value && ({ ...value, orderKey: value.orderKey || key }))).filter(Boolean)
+        : [];
+      const badge = document.getElementById('onlineBadge');
+      if (badge) {
+        badge.innerText = pendingOnlineOrders.length;
+        badge.style.display = pendingOnlineOrders.length > 0 ? 'inline-block' : 'none';
       }
-      
-      document.getElementById('onlineBadge').innerText = pendingOnlineOrders.length;
-      document.getElementById('onlineBadge').style.display = pendingOnlineOrders.length > 0 ? 'inline-block' : 'none';
-
       renderPendingOnlineOrdersTable(pendingOnlineOrders);
       if (userAlert) alert("✅ Synchronized online orders!");
+      return true;
     } catch (e) {
-      if (userAlert) alert("Cloud connection error.");
+      console.error('Online orders sync failed:', e);
+      if (userAlert) alert("Cloud connection error. Existing order list has been kept; please check your internet and retry.");
+      return false;
+    } finally {
+      onlineFetchInProgress = false;
     }
   }
 
@@ -1879,13 +2105,17 @@
   }
 
   async function markOrderCompleted(orderIdentifier) {
-    const idx = pendingOnlineOrders.findIndex(o => String(o.orderKey || o.orderId) === String(orderIdentifier));
+    const completionKey = String(orderIdentifier);
+    if (onlineCompletionInProgress.has(completionKey)) return;
+    onlineCompletionInProgress.add(completionKey);
+    try {
+    const idx = pendingOnlineOrders.findIndex(o => String(o.orderKey || o.orderId) === completionKey);
     if (idx === -1) return;
     
     const completedOrder = pendingOnlineOrders[idx];
     for (const sold of (completedOrder.items || [])) { const m=menu.find(x=>x.name===sold.name); if(m&&m.stockCategory&&!stockStatusForMenuItem(m,sold.qty||1).ok){return alert(`Cannot complete online order: ${m.stockCategory} stock is finished for ${m.name}.`);} }
     pendingOnlineOrders.splice(idx,1);
-    const assignedInvoiceNo = String(invoiceCounter).padStart(6, '0');
+    const assignedInvoiceNo = getNextInvoiceNumber();
     const orderKey = completedOrder.orderKey || `ORD_${completedOrder.orderId}`;
     
     completedOrder.orderId = assignedInvoiceNo;
@@ -1928,6 +2158,9 @@
     fetchOnlineOrders(false);
     renderAllReceiptsTable();
     alert(`Order accepted & assigned Invoice #${assignedInvoiceNo}! Added to Sales Paid Receipts.`);
+    } finally {
+      onlineCompletionInProgress.delete(completionKey);
+    }
   }
 
   async function syncPublicCatalogToCloud(showAlert = false) {
