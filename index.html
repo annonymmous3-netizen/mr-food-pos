@@ -144,11 +144,11 @@
 
     @media print {
       @page {
-        size: 72mm auto;
-        margin: 0mm !important;
+        size: 80mm auto;
+        margin: 0mm 6.35mm !important;
       }
       html, body {
-        width: 72mm !important;
+        width: 80mm !important;
         height: auto !important;
         min-height: 0 !important;
         margin: 0 !important;
@@ -189,8 +189,8 @@
       .receipt-container {
         display: block !important;
         position: static !important;
-        width: 70mm !important;
-        max-width: 70mm !important;
+        width: 67.3mm !important;
+        max-width: 67.3mm !important;
         margin: 0 auto !important;
         padding: 1mm 1.5mm !important;
         border: none !important;
@@ -220,24 +220,34 @@
       }
     }
     @media print {
+      html, body { box-sizing:border-box !important; }
+      #printableReceipt, #tablePrintableReceipt {
+        width:67.3mm !important;
+        max-width:67.3mm !important;
+        margin-left:auto !important;
+        margin-right:auto !important;
+        box-sizing:border-box !important;
+      }
+    }
+    @media print {
       body.print-table-mode #authContainer, body.print-table-mode .top-bar, body.print-table-mode .sidebar, body.print-table-mode .sidebar-backdrop, body.print-table-mode .panel-section, body.print-table-mode #tablesPanel > *:not(.tables-workspace) { display:none !important; }
       body.print-table-mode #tablesPanel .tables-workspace > div:first-child { display:none !important; }
-      body.print-table-mode #tablesPanel .tables-workspace > div:last-child { display:block !important; width:70mm !important; margin:0 auto !important; }
+      body.print-table-mode #tablesPanel .tables-workspace > div:last-child { display:block !important; width:67.3mm !important; margin:0 auto !important; }
       body.print-table-mode #tablesPanel { display:block !important; }
       body.print-table-mode #tablesPanel .tables-workspace { display:block !important; }
       body.print-table-mode #tablesPanel #tablePrintableReceipt { display:block !important; visibility:visible !important; }
-      body.print-table-mode #appContainer, body.print-table-mode .app-viewport, body.print-table-mode .main-content, body.print-table-mode #tablesPanel, body.print-table-mode #tablePrintableReceipt { display:block !important; width:70mm !important; margin:0 auto !important; padding:0 !important; }
-      body.print-table-mode #tablePrintableReceipt { max-width:70mm !important; border:0 !important; box-shadow:none !important; }
+      body.print-table-mode #appContainer, body.print-table-mode .app-viewport, body.print-table-mode .main-content, body.print-table-mode #tablesPanel, body.print-table-mode #tablePrintableReceipt { display:block !important; width:67.3mm !important; margin:0 auto !important; padding:0 !important; }
+      body.print-table-mode #tablePrintableReceipt { max-width:67.3mm !important; border:0 !important; box-shadow:none !important; }
       body.print-table-mode #tablesPanel,
       body.print-table-mode #tablesPanel.panel-section,
       body.print-table-mode #tablesPanel #tablePrintableReceipt {
         display:block !important; visibility:visible !important; position:static !important;
-        width:70mm !important; max-width:70mm !important; margin:0 auto !important; padding:0 !important;
+        width:67.3mm !important; max-width:67.3mm !important; margin:0 auto !important; padding:0 !important;
       }
       body.print-table-mode #tablesPanel .tables-workspace,
       body.print-table-mode #tablesPanel .tables-workspace > div:last-child {
         display:block !important; visibility:visible !important;
-        width:70mm !important; max-width:70mm !important; margin:0 auto !important; padding:0 !important;
+        width:67.3mm !important; max-width:67.3mm !important; margin:0 auto !important; padding:0 !important;
       }
       body.print-table-mode #tablePrintableReceipt,
       body.print-table-mode #tablePrintableReceipt * { visibility:visible !important; }
@@ -363,11 +373,6 @@
               <label style="margin-top: 10px;">Delivery Charges (optional):</label>
               <input type="number" id="deliveryChargeInput" min="0" step="any" value="0" placeholder="Enter delivery charges" oninput="renderBillList()">
               <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
-              <div class="admin-only" style="border:1px solid var(--sapphire);padding:10px;border-radius:6px;margin:12px 0;">
-                <label>Edit Existing Receipt (Admin Only):</label>
-                <input type="text" id="editReceiptInvoiceInput" placeholder="Enter invoice / order number">
-                <button class="btn btn-secondary" onclick="loadReceiptForEditFromPos()">✏️ Find & Edit Receipt</button>
-              </div>
               <label>Customer Name:</label>
               <input type="text" id="customerInput" value="Cash" oninput="document.getElementById('receiptCustomerName').innerText = this.value || 'Cash'">
               <label>Customer Mobile Phone:</label>
@@ -448,6 +453,13 @@
         <!-- See Receipts Panel -->
         <div id="receiptsPanel" class="panel-section">
           <div class="panel-title">All Receipts Archive (Manual & Online)</div>
+          <div class="admin-only" id="receiptEditTools" style="background:var(--bg-light);padding:15px;border:1px solid var(--sapphire);border-radius:6px;margin-bottom:15px;">
+            <label for="editReceiptInvoiceInput">Find & Edit Existing Receipt (Admin Only):</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="editReceiptInvoiceInput" placeholder="Enter invoice / order number" style="flex:1;min-width:180px;margin:0;">
+              <button class="btn btn-secondary" type="button" onclick="loadReceiptForEditFromPos()">✏️ Find & Edit Receipt</button>
+            </div>
+          </div>
           <div style="background: var(--bg-light); padding: 15px; border-radius: 6px; border: 1px solid var(--sapphire); margin-bottom: 15px;">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: flex-end;">
               <div>
@@ -1583,7 +1595,7 @@
     if (currentBill.length === 0) return alert("Current order bill is empty!");
     billPrintInProgress = true;
     const button = document.querySelector('#posPanel button[onclick="processAndPrint()"]');
-    if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '⏳ Preparing receipt...'; }
+    if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '🖨️ Opening print...'; }
     try {
       if (!editingInvoiceNo) {
         for (const sold of currentBill) {
