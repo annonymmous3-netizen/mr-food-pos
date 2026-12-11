@@ -93,8 +93,8 @@
     .btn-success { background-color: var(--success); color: #FFFFFF; }
     .btn-sm { width: auto; padding: 4px 10px; font-size: 12px; margin: 0; }
     
-    .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; }
-    .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 16px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 6px; width: 370px; max-width:100%; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
+    .pos-grid { display: grid; grid-template-columns: minmax(260px, .82fr) minmax(400px, 1.18fr); gap: 16px; align-items:start; }
+    .receipt-container { width:100%; max-width:480px; font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 16px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 6px; width: 370px; max-width:100%; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
     .receipt-container * { color: #000 !important; }
     .receipt-logo-wrap { text-align: center; margin-bottom: 4px; }
     .receipt-logo { width: 78px; height: 78px; border-radius: 6px; object-fit: contain; display: inline-block; }
@@ -113,9 +113,9 @@
     .table-status-card.active { outline:3px solid var(--sapphire); }
     .table-status-number { display:block;font-size:28px;font-weight:950;color:var(--text-dark);line-height:1.15; }
     .table-status-customer { display:block;color:#d62828;font-weight:800;margin-top:4px;overflow-wrap:anywhere; }
-    .table-status-serving { display:block;color:#168a45;font-weight:800;font-size:12px;margin-top:3px; }
-    .tables-workspace { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:16px;align-items:start; }
-    #tablePrintableReceipt { max-width:390px;width:100%;margin:0 auto;padding:16px;font-size:14px; }
+    .table-status-serving { display:block;color:#d62828;font-weight:900;font-size:15px;margin-top:4px; }
+    .tables-workspace { display:grid;grid-template-columns:minmax(260px,.82fr) minmax(400px,1.18fr);gap:16px;align-items:start; }
+    #tablePrintableReceipt { max-width:480px;width:100%;margin:0 auto;padding:16px;font-size:15px; }
     #tablePrintableReceipt .item-table, #tablePrintableReceipt .info-table, #tablePrintableReceipt .totals-table {font-size:14px;}
     .inventory-alert { border:1px solid #e3a008;background:#fff8df;color:#684b00;border-radius:8px;padding:10px;margin:10px 0; }
     .table-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc; }
@@ -257,6 +257,21 @@
   
     @media (max-width:900px) { .pos-grid { grid-template-columns:minmax(0,1fr) minmax(320px,390px); gap:12px; } }
     @media (max-width:680px) { .pos-grid { grid-template-columns:1fr; } .receipt-container { width:100%; max-width:390px; } .tables-workspace { grid-template-columns:1fr; } #tablePrintableReceipt { max-width:390px; } }
+
+    .menu-picker { position:relative; width:100%; }
+    .menu-picker-search { width:100%; padding:8px 10px; margin:4px 0 6px; }
+    .menu-picker-list { display:none; max-height:250px; overflow:auto; border:1px solid var(--sapphire); border-radius:6px; background:var(--white); }
+    .menu-picker-list.open { display:block; }
+    .menu-picker-row { display:flex; align-items:center; gap:9px; width:100%; padding:7px 9px; border:0; border-bottom:1px solid var(--border-color); background:var(--white); color:var(--text-dark); text-align:left; cursor:pointer; margin:0; box-shadow:none; }
+    .menu-picker-row:hover { background:var(--arctic); }
+    .menu-picker-row img { width:38px; height:38px; object-fit:cover; border-radius:5px; flex:0 0 38px; }
+    .menu-picker-row .picker-name { flex:1; font-size:13px; font-weight:700; }
+    .menu-picker-row .picker-cancel { width:auto; margin:0; padding:4px 8px; background:var(--danger); color:#fff; font-size:11px; }
+    .order-entry-controls { max-width:100%; }
+    .order-entry-controls input, .order-entry-controls select, .order-entry-controls button { max-width:100%; }
+    .menu-manager-layout { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr); gap:18px; align-items:start; }
+    .menu-manager-list { min-width:0; }
+    @media(max-width:760px){ .menu-manager-layout{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
@@ -365,10 +380,13 @@
           <div class="pos-grid">
             <div>
               <label>Select Item:</label>
-              <select id="menuSelect"></select>
+              <div class="menu-picker order-entry-controls">
+                <input id="menuPickerSearch" class="menu-picker-search" type="text" placeholder="Type item name or starting letters..." autocomplete="off" onfocus="showMenuPicker('pos')" oninput="renderMenuPicker('pos')">
+                <div id="menuPickerList" class="menu-picker-list"></div>
+                <select id="menuSelect" style="display:none;"></select>
+              </div>
               <label>Quantity:</label>
               <input type="number" id="itemQty" value="1" min="1">
-              <button class="btn" onclick="addSelectedMenuItem()">+ Add Item to Order</button>
               <label style="margin-top: 12px;">Deals &amp; Offers:</label>
               <select id="dealSelect"></select>
               <button class="btn" onclick="addSelectedDealToOrder()">+ Add Deal to Order</button>
@@ -574,9 +592,14 @@
             <div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px;">
                 <div style="min-width:130px;flex:1;"><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
-                <div style="min-width:180px;flex:2;"><label>Select Item:</label><select id="tableMenuSelect"></select></div>
+                <div style="min-width:180px;flex:2;"><label>Select Item:</label>
+                  <div class="menu-picker">
+                    <input id="tableMenuPickerSearch" class="menu-picker-search" type="text" placeholder="Type item name or starting letters..." autocomplete="off" onfocus="showMenuPicker('table')" oninput="renderMenuPicker('table')">
+                    <div id="tableMenuPickerList" class="menu-picker-list"></div>
+                    <select id="tableMenuSelect" style="display:none;"></select>
+                  </div>
+                </div>
                 <div style="width:90px;"><label>Quantity:</label><input id="tableItemQty" type="number" min="1" value="1"></div>
-                <button class="btn" onclick="addItemToTable()">+ Add Item</button>
               </div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
                 <div style="flex:1;min-width:150px;"><label>Deals &amp; Offers:</label><select id="tableDealSelect"></select><button class="btn" onclick="addSelectedDealToTable()">+ Add Deal to Order</button></div>
@@ -601,6 +624,7 @@
         <!-- Menu Manager Panel -->
         <div id="menuPanel" class="panel-section admin-only">
           <div class="panel-title">Permanent Menu Manager</div>
+          <div class="menu-manager-layout">
           <div style="max-width: 500px;">
             <input type="hidden" id="editMenuIndex" value="-1">
             <label>Category:</label>
@@ -625,13 +649,20 @@
             <button class="btn btn-success" onclick="saveMenuItem()">Save Item to Menu</button>
             <button class="btn btn-secondary" id="cancelMenuEdit" style="display:none;" onclick="resetMenuForm()">Cancel Edit</button>
           </div>
-          <h4 style="margin-top: 25px;">Current Menu Items</h4>
-          <table class="data-table">
+          <div class="menu-manager-list">
+          <h4 style="margin-top: 4px;">Current Menu Items</h4>
+          <label for="menuManagerCategoryFilter">Select Category:</label>
+          <select id="menuManagerCategoryFilter" onchange="renderMenuTable()"><option value="">All Categories</option></select>
+          <label for="menuManagerSearch">Search Item:</label>
+          <input id="menuManagerSearch" type="search" placeholder="Search menu item to edit or delete..." oninput="renderMenuTable()">
+          <div style="overflow-x:auto;"><table class="data-table">
             <thead>
               <tr><th>Image</th><th>Item Name</th><th>Category</th><th>Price (Rs.)</th><th>Actions</th></tr>
             </thead>
             <tbody id="menuTableBody"></tbody>
-          </table>
+          </table></div>
+          </div>
+          </div>
         </div>
 
         <!-- Deals & Offers Manager Panel -->
@@ -1387,10 +1418,77 @@
     if (panelId === 'cafeStaffPanel') renderCafeStaff();
   }
 
+  let menuPickerHideTimer = null;
+  function showMenuPicker(context) {
+    const box=document.getElementById(context==='table'?'tableMenuPickerList':'menuPickerList');
+    if(!box)return;
+    clearTimeout(menuPickerHideTimer);
+    renderMenuPicker(context);
+    box.classList.add('open');
+  }
+  function hideMenuPicker(context) {
+    const box=document.getElementById(context==='table'?'tableMenuPickerList':'menuPickerList');
+    if(box) box.classList.remove('open');
+  }
+  function renderMenuPicker(context) {
+    const isTable=context==='table';
+    const input=document.getElementById(isTable?'tableMenuPickerSearch':'menuPickerSearch');
+    const box=document.getElementById(isTable?'tableMenuPickerList':'menuPickerList');
+    if(!input||!box)return;
+    const query=input.value.trim().toLowerCase();
+    const bill=isTable?(tableOrders[activeTableNumber]||[]):currentBill;
+    const visible=menu.filter(m=>!query || String(m.name||'').toLowerCase().includes(query) || String(m.category||'').toLowerCase().includes(query));
+    box.innerHTML=visible.map(m=>{
+      const added=bill.find(x=>x.name===m.name);
+      const img=m.image||defaultFoodImg;
+      return `<div class="menu-picker-row" role="button" tabindex="0" onclick="addMenuPickerItem('${escapeAttr(m.name)}','${context}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addMenuPickerItem('${escapeAttr(m.name)}','${context}')}">
+        <img src="${escapeAttr(img)}" alt="${escapeHtml(m.name)}" onerror="this.src='${defaultFoodImg}'">
+        <span class="picker-name">${escapeHtml(m.name)} <small>Rs. ${Number(m.price).toFixed(2)}</small></span>
+        ${added?`<button type="button" class="picker-cancel" onclick="event.stopPropagation();cancelMenuPickerItem('${escapeAttr(m.name)}','${context}')">Cancel</button>`:''}
+      </div>`;
+    }).join('') || '<div style="padding:10px;">No matching menu items.</div>';
+    box.classList.add('open');
+  }
+  function addMenuPickerItem(name, context) {
+    const item=menu.find(m=>m.name===name);
+    if(!item)return;
+    const isTable=context==='table';
+    const bill=isTable?(tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[])):currentBill;
+    const existing=bill.find(x=>x.name===name);
+    const qty=Math.max(1,parseInt(document.getElementById(isTable?'tableItemQty':'itemQty').value,10)||1);
+    if(!validateStockForItems([{name,qty:qty+(existing?Number(existing.qty):0)}], 'add item')) return;
+    if(existing) existing.qty=Number(existing.qty||0)+qty;
+    else bill.push({name:item.name,price:Number(item.price),unitPrice:Number(item.price),qty,baseTotal:Number(item.price)*qty,total:Number(item.price)*qty});
+    if(isTable){
+      tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};
+      persistTableOrders(); renderTableOrder();
+    } else { recalculateBillTotals(); renderBillList(); }
+    renderMenuPicker(context);
+    clearTimeout(menuPickerHideTimer);
+    menuPickerHideTimer=setTimeout(()=>hideMenuPicker(context),1800);
+  }
+  function cancelMenuPickerItem(name, context) {
+    if(context==='table'){
+      const arr=tableOrders[activeTableNumber]||[];
+      const idx=arr.findIndex(x=>x.name===name);
+      if(idx>=0)removeTableItem(idx);
+    } else {
+      const idx=currentBill.findIndex(x=>x.name===name);
+      if(idx>=0)removeBillItem(idx);
+    }
+    renderMenuPicker(context);
+  }
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.menu-picker')) {
+      hideMenuPicker('pos'); hideMenuPicker('table');
+    }
+  });
+
   function renderMenuDropdown() {
     const sel = document.getElementById('menuSelect');
     if (!sel) return;
     sel.innerHTML = menu.map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} (${escapeHtml(m.category || 'Burgers')}) - Rs. ${m.price}</option>`).join('');
+    renderMenuPicker('pos');
   }
 
   function getCurrentlyAvailableDeals() {
@@ -1483,25 +1581,55 @@
 
   function getInventoryCategoryStock(category) {
     if (!category) return Infinity;
-    return inventory.filter(x => String(x.category || '').toLowerCase() === String(category).toLowerCase())
+    return inventory.filter(x => String(x.category || '').trim().toLowerCase() === String(category).trim().toLowerCase())
       .reduce((sum, x) => sum + Math.max(0, parseFloat(String(x.qty).replace(/[^0-9.]/g,'')) || 0), 0);
   }
+  function getStockCategoryForMenuItem(item) {
+    if (!item) return '';
+    if (item.stockCategory) return item.stockCategory;
+    const menuCategory = String(item.category || '').trim();
+    const availableCategories = [...new Set([...inventoryCategories, ...inventory.map(x => x.category).filter(Boolean)])];
+    return availableCategories.find(c => String(c).trim().toLowerCase() === menuCategory.toLowerCase()) || '';
+  }
   function stockStatusForMenuItem(item, qty=1) {
-    if (!item || !item.stockCategory) return {ok:true, available:Infinity, needed:0};
-    const available = getInventoryCategoryStock(item.stockCategory);
-    const needed = Math.max(0.01, Number(item.stockUse || 1)) * qty;
-    return {ok:available >= needed, available, needed, category:item.stockCategory};
+    const category = getStockCategoryForMenuItem(item);
+    if (!item || !category) return {ok:true, available:Infinity, needed:0, category:''};
+    const available = getInventoryCategoryStock(category);
+    const needed = Math.max(0.01, Number(item.stockUse || 1)) * Math.max(1, Number(qty)||1);
+    return {ok:available >= needed, available, needed, category};
+  }
+  function validateStockForItems(items, source='order') {
+    const requirements = new Map();
+    for (const sold of (items || [])) {
+      if (sold.itemType === 'deal' || sold.isDeal) continue;
+      const item = menu.find(x => x.name === sold.name);
+      const category = getStockCategoryForMenuItem(item);
+      if (!item || !category) continue;
+      const needed = Math.max(0.01, Number(item.stockUse || 1)) * Math.max(1, Number(sold.qty)||1);
+      const entry = requirements.get(category) || {needed:0, itemName:item.name};
+      entry.needed += needed; requirements.set(category, entry);
+    }
+    for (const [category, req] of requirements) {
+      const available = getInventoryCategoryStock(category);
+      if (available < req.needed) {
+        alert(`Cannot ${source}: ${category} stock is finished or insufficient. ${req.itemName} cannot be added/completed. Available: ${available}; required: ${req.needed}.`);
+        return false;
+      }
+    }
+    return true;
   }
   function notifyOutOfStock(item) {
     const s=stockStatusForMenuItem(item,1);
-    alert(`Stock finished: ${s.category || 'required ingredient'} is not available. ${item.name} cannot be added to an order until new stock is entered.`);
+    alert(`${s.category || 'Required stock'} are no more in stock. Can't add ${item.name} to order.`);
   }
   function consumeStockForItems(items) {
     (items || []).forEach(sold => {
+      if (sold.itemType === 'deal' || sold.isDeal) return;
       const m=menu.find(x=>x.name===sold.name);
-      if (!m || !m.stockCategory) return;
+      const category=getStockCategoryForMenuItem(m);
+      if (!m || !category) return;
       let remaining=Math.max(0.01,Number(m.stockUse||1))*Math.max(1,Number(sold.qty||1));
-      const rows=inventory.filter(x=>String(x.category||'').toLowerCase()===String(m.stockCategory).toLowerCase());
+      const rows=inventory.filter(x=>String(x.category||'').trim().toLowerCase()===String(category).trim().toLowerCase());
       for (const row of rows) {
         if (remaining<=0) break;
         const raw=String(row.qty); const unit=(raw.match(/[^0-9.].*$/)||[''])[0];
@@ -1635,12 +1763,7 @@
     const button = document.querySelector('#posPanel button[onclick="processAndPrint()"]');
     if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '🖨️ Opening print...'; }
     try {
-      if (!editingInvoiceNo) {
-        for (const sold of currentBill) {
-          const m = menu.find(x => x.name === sold.name);
-          if (m && m.stockCategory && !stockStatusForMenuItem(m, sold.qty).ok) { notifyOutOfStock(m); return; }
-        }
-      }
+      if (!editingInvoiceNo && !validateStockForItems(currentBill, 'complete POS bill')) return;
       recalculateBillTotals();
       // New sales use the next shared invoice number exactly once. Edits retain their original number.
       const currentInvNum = editingInvoiceNo || getNextInvoiceNumber();
@@ -1904,6 +2027,7 @@
   function refreshTableSelectors() {
     const menuSel = document.getElementById('tableMenuSelect');
     if (menuSel) menuSel.innerHTML = menu.map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)} - Rs. ${Number(m.price).toFixed(2)}</option>`).join('') || '<option value="">No menu items available</option>';
+    renderMenuPicker('table');
     const dealSel = document.getElementById('tableDealSelect');
     const addButton = dealSel && dealSel.nextElementSibling;
     if (!dealSel) return;
@@ -2012,10 +2136,7 @@
     const button = document.querySelector('#tableDetailView button[onclick="completeTableOrder()"]');
     if (button) { button.disabled = true; button.dataset.originalText = button.innerText; button.innerText = '⏳ Preparing receipt...'; }
     try {
-      for (const item of arr) {
-        const menuItem = menu.find(entry => entry.name === item.name);
-        if (menuItem && menuItem.stockCategory && !stockStatusForMenuItem(menuItem,item.qty).ok) { notifyOutOfStock(menuItem); return; }
-      }
+      if (!validateStockForItems(arr, 'complete table bill')) return;
       const subtotal = +arr.reduce((sum,item)=>sum+Number(item.price)*Number(item.qty),0).toFixed(2);
       const discountAmount = Math.min(subtotal,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));
       const total = +Math.max(0,subtotal-discountAmount).toFixed(2);
@@ -2180,7 +2301,7 @@
     if (idx === -1) return;
     
     const completedOrder = pendingOnlineOrders[idx];
-    for (const sold of (completedOrder.items || [])) { const m=menu.find(x=>x.name===sold.name); if(m&&m.stockCategory&&!stockStatusForMenuItem(m,sold.qty||1).ok){return alert(`Cannot complete online order: ${m.stockCategory} stock is finished for ${m.name}.`);} }
+    if (!validateStockForItems(completedOrder.items || [], 'complete online order')) return;
     pendingOnlineOrders.splice(idx,1);
     const assignedInvoiceNo = getNextInvoiceNumber();
     const orderKey = completedOrder.orderKey || `ORD_${completedOrder.orderId}`;
@@ -2417,7 +2538,18 @@
     ensureCategoriesSync();
     const tbody = document.getElementById('menuTableBody');
     if (!tbody) return;
-    tbody.innerHTML = menu.map((m, idx) => `
+    const categoryFilter=document.getElementById('menuManagerCategoryFilter');
+    const searchInput=document.getElementById('menuManagerSearch');
+    const selected=categoryFilter?categoryFilter.value:'';
+    const query=searchInput?searchInput.value.trim().toLowerCase():'';
+    if(categoryFilter){
+      const cats=[...new Set(menu.map(m=>m.category||'Burgers'))].sort((a,b)=>a.localeCompare(b));
+      const prior=categoryFilter.value;
+      categoryFilter.innerHTML='<option value="">All Categories</option>'+cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+      if(cats.includes(prior))categoryFilter.value=prior;
+    }
+    const rows=menu.map((m,idx)=>({m,idx})).filter(({m})=>(!selected||(m.category||'Burgers')===selected)&&(!query||String(m.name||'').toLowerCase().includes(query)));
+    tbody.innerHTML = rows.map(({m,idx}) => `
       <tr>
         <td><img src="${m.image || defaultFoodImg}" class="table-thumb" alt="${escapeHtml(m.name)}" onerror="this.src='${defaultFoodImg}'"></td>
         <td>${escapeHtml(m.name)}</td>
@@ -2428,7 +2560,7 @@
           <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${idx})">Delete</button>
         </td>
       </tr>
-    `).join('');
+    `).join('') || '<tr><td colspan="5">No matching menu items.</td></tr>';
   }
 
   async function saveMenuItem() {
