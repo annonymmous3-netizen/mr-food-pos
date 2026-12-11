@@ -93,14 +93,14 @@
     .btn-success { background-color: var(--success); color: #FFFFFF; }
     .btn-sm { width: auto; padding: 4px 10px; font-size: 12px; margin: 0; }
     
-    .pos-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
-    .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 12px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 4px; width: 300px; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
+    .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; }
+    .receipt-container { font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 16px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 6px; width: 370px; max-width:100%; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
     .receipt-container * { color: #000 !important; }
     .receipt-logo-wrap { text-align: center; margin-bottom: 4px; }
     .receipt-logo { width: 78px; height: 78px; border-radius: 6px; object-fit: contain; display: inline-block; }
     .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
-    .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .item-table th, .item-table td { padding: 3px 0; }
+    .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .item-table th, .item-table td { padding: 5px 1px; }
     .item-table th { border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
     .text-center { text-align: center; } .text-right { text-align: right; } .text-left { text-align: left; }
     .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
@@ -115,7 +115,8 @@
     .table-status-customer { display:block;color:#d62828;font-weight:800;margin-top:4px;overflow-wrap:anywhere; }
     .table-status-serving { display:block;color:#168a45;font-weight:800;font-size:12px;margin-top:3px; }
     .tables-workspace { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:16px;align-items:start; }
-    #tablePrintableReceipt { max-width:340px;margin:0 auto; }
+    #tablePrintableReceipt { max-width:390px;width:100%;margin:0 auto;padding:16px;font-size:14px; }
+    #tablePrintableReceipt .item-table, #tablePrintableReceipt .info-table, #tablePrintableReceipt .totals-table {font-size:14px;}
     .inventory-alert { border:1px solid #e3a008;background:#fff8df;color:#684b00;border-radius:8px;padding:10px;margin:10px 0; }
     .table-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc; }
     .analytics-box { background: var(--bg-light); border: 1px solid var(--sapphire); padding: 12px; border-radius: 6px; margin-top: 15px; }
@@ -253,7 +254,10 @@
       body.print-table-mode #tablePrintableReceipt * { visibility:visible !important; }
 
     }
-  </style>
+  
+    @media (max-width:900px) { .pos-grid { grid-template-columns:minmax(0,1fr) minmax(320px,390px); gap:12px; } }
+    @media (max-width:680px) { .pos-grid { grid-template-columns:1fr; } .receipt-container { width:100%; max-width:390px; } .tables-workspace { grid-template-columns:1fr; } #tablePrintableReceipt { max-width:390px; } }
+</style>
 </head>
 <body>
 
@@ -344,6 +348,7 @@
           <li class="nav-item admin-only" id="nav-sales" onclick="switchPanel('salesPanel', this)"><span>📊 Sales & Analytics</span></li>
           <li class="nav-item admin-only" id="nav-inventory" onclick="switchPanel('inventoryPanel', this)"><span>📦 Inventory & Stock</span></li>
           <li class="nav-item admin-only" id="nav-users" onclick="switchPanel('usersPanel', this)"><span>👥 User Management</span></li>
+          <li class="nav-item admin-only" id="nav-cafe-staff" onclick="switchPanel('cafeStaffPanel', this)"><span>👨‍🍳 Cafe Staff</span></li>
           <li class="nav-item admin-only" id="nav-backup" onclick="switchPanel('backupPanel', this)"><span>💾 Backup & Restore</span></li>
           <li class="nav-item" id="nav-settings" onclick="switchPanel('settingsPanel', this)"><span>⚙️ Account & Settings</span></li>
         </ul>
@@ -775,6 +780,36 @@
           </table>
         </div>
 
+        <!-- Cafe Staff Management & Payroll (Admin Only) -->
+        <div id="cafeStaffPanel" class="panel-section admin-only">
+          <div class="panel-title">Cafe Staff Management &amp; Payroll</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 16px;">
+            <button class="btn btn-success" type="button" onclick="openStaffForm()">+ Add Cafe Staff</button>
+            <input id="staffSearch" type="search" placeholder="Search staff by name, role or phone" oninput="renderCafeStaff()" style="flex:1;min-width:210px;margin:0;">
+            <select id="staffStatusFilter" onchange="renderCafeStaff()" style="max-width:150px;margin:0;"><option value="All">All</option><option value="Active">Active</option><option value="Left">Left</option></select>
+          </div>
+          <div style="overflow-x:auto;"><table class="data-table" style="min-width:1050px;"><thead><tr><th>S.No</th><th>Photo</th><th>Name of Staff</th><th>Pay Cycle</th><th>Payment</th><th>Last Payment Date</th><th>Balance Status</th><th>Actions</th></tr></thead><tbody id="cafeStaffTableBody"></tbody></table></div>
+          <p style="font-size:12px;color:var(--text-muted,#666);">Payroll balances are calculated from the hired date, agreed pay cycle/rate, recorded unpaid leave, and payment history. All staff records are stored separately from sales and order records.</p>
+        </div>
+
+        <div id="staffFormModal" class="modal-overlay" style="display:none;z-index:1200;">
+          <div class="modal-card" style="max-width:620px;width:96%;max-height:90vh;overflow:auto;">
+            <h3 id="staffFormHeading">Add Cafe Staff</h3><input type="hidden" id="staffEditId">
+            <label>Full Name *</label><input id="staffName" required>
+            <label>Role / Position</label><input id="staffRole" placeholder="Server, Counter, Kitchen, Helper">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>Payment Cycle</label><select id="staffCycle"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></div><div><label>Agreed Salary / Rate (Rs.) *</label><input id="staffRate" type="number" min="0" step="0.01"></div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>Hired Date</label><input id="staffHireDate" type="date"></div><div><label>Employment Status</label><select id="staffStatus" onchange="toggleStaffLeftDate()"><option>Active</option><option>Left</option></select></div></div>
+            <div id="staffLeftDateWrap" style="display:none;"><label>Left Date</label><input id="staffLeftDate" type="date"></div>
+            <label>Profile Picture (Optional)</label><input id="staffPhoto" type="file" accept="image/*" onchange="previewStaffPhoto(event)"><img id="staffPhotoPreview" alt="Staff photo preview" style="display:none;width:64px;height:64px;border-radius:50%;object-fit:cover;margin-top:8px;">
+            <label>Contact Number</label><input id="staffPhone" type="tel">
+            <label>Address</label><textarea id="staffAddress" rows="2"></textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffFormModal')">Cancel</button><button class="btn btn-success" onclick="saveCafeStaff()">Save Staff</button></div>
+          </div>
+        </div>
+        <div id="staffPaymentModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:480px;width:96%;"><h3>Give Staff Payment</h3><input type="hidden" id="staffPaymentId"><label>Payment Amount (Rs.) *</label><input id="staffPaymentAmount" type="number" min="0.01" step="0.01"><label>Date Given</label><input id="staffPaymentDate" type="date"><label>Payment Type</label><select id="staffPaymentType"><option>Regular Pay</option><option>Advance</option><option>Bonus</option></select><label>Purpose / Notes</label><input id="staffPaymentPurpose" placeholder="Weekly salary, emergency advance, etc."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffPaymentModal')">Cancel</button><button class="btn btn-success" onclick="saveStaffPayment()">Save Payment</button></div></div></div>
+        <div id="staffLeaveModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:480px;width:96%;"><h3>Log Staff Leave</h3><input type="hidden" id="staffLeaveId"><label>Leave Start Date</label><input id="staffLeaveStart" type="date"><label>Return Date</label><input id="staffLeaveReturn" type="date"><label>Leave Reason / Notes</label><textarea id="staffLeaveReason" rows="2"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffLeaveModal')">Cancel</button><button class="btn btn-success" onclick="saveStaffLeave()">Save Leave</button></div></div></div>
+        <div id="staffHistoryModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:850px;width:96%;max-height:90vh;overflow:auto;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;"><h3 id="staffHistoryHeading">Staff History</h3><button class="btn btn-secondary" onclick="closeStaffModal('staffHistoryModal')">Close</button></div><div id="staffHistoryContent"></div></div></div>
+
         <!-- Backup & Restore Panel -->
         <div id="backupPanel" class="panel-section admin-only">
           <div class="panel-title">Backup & Restore System Data</div>
@@ -900,6 +935,7 @@
   let inventoryCategories = JSON.parse(localStorage.getItem('cafeInventoryCategories')) || []; 
   let sales = JSON.parse(localStorage.getItem('cafeSales')) || [];
   let completedOnlineOrders = JSON.parse(localStorage.getItem('cafeCompletedOrders')) || [];
+  let cafeStaff = JSON.parse(localStorage.getItem('cafeStaff')) || [];
   let pendingOnlineOrders = [];
   let contactPhone = '03000878384';
   let currentBill = [];
@@ -1056,6 +1092,7 @@
             sales = rec.sales;
             localStorage.setItem('cafeSales', JSON.stringify(sales));
           }
+          if (Array.isArray(rec.cafeStaff)) { cafeStaff = rec.cafeStaff; localStorage.setItem('cafeStaff', JSON.stringify(cafeStaff)); }
           if (rec.invoiceCounter) {
             invoiceCounter = parseInt(rec.invoiceCounter, 10) || invoiceCounter;
             localStorage.setItem('cafeInvoiceCounter', invoiceCounter);
@@ -1347,6 +1384,7 @@
     if (panelId === 'receiptsPanel') renderAllReceiptsTable();
     if (panelId === 'onlinePanel') fetchOnlineOrders(false);
     if (panelId === 'tablesPanel') initTablesPanel();
+    if (panelId === 'cafeStaffPanel') renderCafeStaff();
   }
 
   function renderMenuDropdown() {
@@ -2098,7 +2136,7 @@
         <td>${escapeHtml(o.phone)}<br><small>${escapeHtml(o.address || '')}</small></td>
         <td>${(o.items || []).map(i => `${i.qty}x${escapeHtml(i.name)}`).join(', ')}</td>
         <td><b>Rs. ${o.totalAmount}</b></td>
-        <td><button class="btn btn-success btn-sm" onclick="markOrderCompleted('${o.orderKey || o.orderId}')">✔️ Complete Order</button></td>
+        <td><button class="btn btn-success btn-sm" onclick="markOrderCompleted('${o.orderKey || o.orderId}')">✔️ Complete Order</button>${currentUser && currentUser.role === 'Admin' ? ` <button class="btn btn-danger btn-sm" onclick="cancelOnlineOrder('${String(o.orderKey || o.orderId).replace(/'/g, "\\'") }')">✖ Cancel</button>` : ''}</td>
       </tr>
     `).join('');
   }
@@ -2192,6 +2230,70 @@
     }
   }
 
+  // ---- Cafe Staff & Payroll ----
+  let staffPhotoDraft = '';
+  const staffToday = () => new Date().toISOString().slice(0,10);
+  const staffById = id => cafeStaff.find(x => String(x.id) === String(id));
+  const staffMoney = n => 'Rs. ' + (Number(n)||0).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function staffDate(value) { if (!value) return null; const d=new Date(value+'T00:00:00'); return Number.isNaN(d.getTime())?null:d; }
+  function staffDaysBetween(a,b) { const x=staffDate(a), y=staffDate(b); return x&&y ? Math.max(0,Math.floor((y-x)/86400000)+1) : 0; }
+  function staffPayroll(staff) {
+    const start=staffDate(staff.hiredDate)||new Date(), end=staffDate(staff.leftDate)||new Date();
+    const effectiveEnd = staff.status==='Left' && staff.leftDate ? staffDate(staff.leftDate) : new Date();
+    const totalDays=Math.max(0,Math.floor((effectiveEnd-start)/86400000)+1);
+    let earned=0;
+    if(staff.cycle==='Daily') earned=(Number(staff.rate)||0)*totalDays;
+    else if(staff.cycle==='Weekly') earned=(Number(staff.rate)||0)*(totalDays/7);
+    else {
+      let cursor=new Date(start.getFullYear(),start.getMonth(),1);
+      while(cursor<=effectiveEnd){const monthStart=new Date(Math.max(start.getTime(),cursor.getTime()));const monthEnd=new Date(cursor.getFullYear(),cursor.getMonth()+1,0);const cappedEnd=new Date(Math.min(effectiveEnd.getTime(),monthEnd.getTime()));const daysInMonth=monthEnd.getDate();const days=Math.max(0,Math.floor((cappedEnd-monthStart)/86400000)+1);earned+=(Number(staff.rate)||0)*(days/daysInMonth);cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);}
+    }
+    let unpaidLeaveDays=0;
+    (staff.leaves||[]).forEach(l=>{const a=staffDate(l.start),b=staffDate(l.returnDate)||new Date();if(a&&b){const lo=new Date(Math.max(a.getTime(),start.getTime())),hi=new Date(Math.min(b.getTime(),effectiveEnd.getTime()));if(hi>=lo)unpaidLeaveDays+=Math.floor((hi-lo)/86400000)+1;}});
+    let dailyRate=staff.cycle==='Daily'?Number(staff.rate)||0:staff.cycle==='Weekly'?(Number(staff.rate)||0)/7:(Number(staff.rate)||0)/30;
+    earned=Math.max(0,earned-unpaidLeaveDays*dailyRate);
+    const paid=(staff.payments||[]).reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+    return {earned,paid,balance:earned-paid,unpaidLeaveDays,totalDays};
+  }
+  function saveCafeStaffData(){localStorage.setItem('cafeStaff',JSON.stringify(cafeStaff));syncErpOnlyToCloud();}
+  function renderCafeStaff(){
+    const body=document.getElementById('cafeStaffTableBody');if(!body)return;
+    const q=(document.getElementById('staffSearch')?.value||'').trim().toLowerCase();const filter=document.getElementById('staffStatusFilter')?.value||'All';
+    const rows=cafeStaff.filter(st=> (filter==='All'||st.status===filter) && [st.name,st.role,st.phone].join(' ').toLowerCase().includes(q));
+    if(!rows.length){body.innerHTML='<tr><td colspan="8" class="text-center">No staff records found.</td></tr>';return;}
+    body.innerHTML=rows.map((st,i)=>{const p=staffPayroll(st),last=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const balance=p.balance>0.009?`<span style="color:#b42318;font-weight:800;">Remaining Due ${staffMoney(p.balance)}</span>`:p.balance<-.009?`<span style="color:#1769aa;font-weight:800;">Surplus (+) ${staffMoney(-p.balance)}</span>`:'<span style="color:#16803c;font-weight:800;">Settled</span>';const avatar=st.photo?`<img src="${st.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:#f4dede;color:#8e0000;align-items:center;justify-content:center;font-weight:900;">${escapeHtml((st.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;return `<tr><td>${i+1}</td><td>${avatar}</td><td><b>${escapeHtml(st.name)}</b><br><small>${escapeHtml(st.role||'Staff')} · ${escapeHtml(st.phone||'No phone')}</small></td><td>${escapeHtml(st.cycle)}</td><td>${staffMoney(st.rate)}<br><small>Latest: ${staffMoney(last?.amount||0)}</small></td><td>${last?escapeHtml(last.date):'—'}</td><td>${balance}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openStaffPayment('${st.id}')">Give Payment</button><button class="btn btn-secondary btn-sm" onclick="openStaffLeave('${st.id}')">Log Leave</button><button class="btn btn-secondary btn-sm" onclick="viewStaffHistory('${st.id}')">History</button><button class="btn btn-sm" onclick="editCafeStaff('${st.id}')">Edit</button></div></td></tr>`;}).join('');
+  }
+  function closeStaffModal(id){const el=document.getElementById(id);if(el)el.style.display='none';}
+  function openStaffForm(){document.getElementById('staffFormHeading').innerText='Add Cafe Staff';document.getElementById('staffEditId').value='';['staffName','staffRole','staffRate','staffLeftDate','staffPhone','staffAddress'].forEach(id=>document.getElementById(id).value='');document.getElementById('staffCycle').value='Daily';document.getElementById('staffHireDate').value=staffToday();document.getElementById('staffStatus').value='Active';document.getElementById('staffPhoto').value='';staffPhotoDraft='';document.getElementById('staffPhotoPreview').style.display='none';toggleStaffLeftDate();document.getElementById('staffFormModal').style.display='flex';}
+  function editCafeStaff(id){const st=staffById(id);if(!st)return;openStaffForm();document.getElementById('staffFormHeading').innerText='Edit Cafe Staff';document.getElementById('staffEditId').value=st.id;document.getElementById('staffName').value=st.name||'';document.getElementById('staffRole').value=st.role||'';document.getElementById('staffCycle').value=st.cycle||'Daily';document.getElementById('staffRate').value=st.rate||0;document.getElementById('staffHireDate').value=st.hiredDate||'';document.getElementById('staffStatus').value=st.status||'Active';document.getElementById('staffLeftDate').value=st.leftDate||'';document.getElementById('staffPhone').value=st.phone||'';document.getElementById('staffAddress').value=st.address||'';staffPhotoDraft=st.photo||'';if(staffPhotoDraft){const im=document.getElementById('staffPhotoPreview');im.src=staffPhotoDraft;im.style.display='block';}toggleStaffLeftDate();}
+  function toggleStaffLeftDate(){document.getElementById('staffLeftDateWrap').style.display=document.getElementById('staffStatus').value==='Left'?'block':'none';}
+  function previewStaffPhoto(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.size>3*1024*1024){alert('Please choose an image smaller than 3 MB.');ev.target.value='';return;}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,240/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);staffPhotoDraft=c.toDataURL('image/jpeg',.72);const prev=document.getElementById('staffPhotoPreview');prev.src=staffPhotoDraft;prev.style.display='block';};im.src=r.result;};r.readAsDataURL(f);}
+  function saveCafeStaff(){const name=document.getElementById('staffName').value.trim(),rate=Number(document.getElementById('staffRate').value);if(!name||!Number.isFinite(rate)||rate<0){alert('Enter the staff full name and a valid agreed rate.');return;}const id=document.getElementById('staffEditId').value||('staff_'+Date.now());const old=staffById(id)||{};const st={...old,id,name,role:document.getElementById('staffRole').value.trim(),cycle:document.getElementById('staffCycle').value,rate,hiredDate:document.getElementById('staffHireDate').value||staffToday(),status:document.getElementById('staffStatus').value,leftDate:document.getElementById('staffStatus').value==='Left'?document.getElementById('staffLeftDate').value:'',photo:staffPhotoDraft,phone:document.getElementById('staffPhone').value.trim(),address:document.getElementById('staffAddress').value.trim(),payments:old.payments||[],leaves:old.leaves||[]};if(old.id)cafeStaff=cafeStaff.map(x=>x.id===id?st:x);else cafeStaff.push(st);saveCafeStaffData();closeStaffModal('staffFormModal');renderCafeStaff();}
+  function openStaffPayment(id){document.getElementById('staffPaymentId').value=id;document.getElementById('staffPaymentAmount').value='';document.getElementById('staffPaymentDate').value=staffToday();document.getElementById('staffPaymentType').value='Regular Pay';document.getElementById('staffPaymentPurpose').value='';document.getElementById('staffPaymentModal').style.display='flex';}
+  function saveStaffPayment(){const st=staffById(document.getElementById('staffPaymentId').value),amount=Number(document.getElementById('staffPaymentAmount').value);if(!st||!Number.isFinite(amount)||amount<=0){alert('Enter a valid payment amount.');return;}st.payments=st.payments||[];st.payments.push({id:'pay_'+Date.now(),amount,date:document.getElementById('staffPaymentDate').value||staffToday(),type:document.getElementById('staffPaymentType').value,purpose:document.getElementById('staffPaymentPurpose').value.trim()});saveCafeStaffData();closeStaffModal('staffPaymentModal');renderCafeStaff();}
+  function openStaffLeave(id){document.getElementById('staffLeaveId').value=id;document.getElementById('staffLeaveStart').value=staffToday();document.getElementById('staffLeaveReturn').value='';document.getElementById('staffLeaveReason').value='';document.getElementById('staffLeaveModal').style.display='flex';}
+  function saveStaffLeave(){const st=staffById(document.getElementById('staffLeaveId').value),start=document.getElementById('staffLeaveStart').value,ret=document.getElementById('staffLeaveReturn').value;if(!st||!start||(ret&&ret<start)){alert('Enter a valid leave start and return date.');return;}st.leaves=st.leaves||[];st.leaves.push({id:'leave_'+Date.now(),start,returnDate:ret,reason:document.getElementById('staffLeaveReason').value.trim()});saveCafeStaffData();closeStaffModal('staffLeaveModal');renderCafeStaff();}
+  function viewStaffHistory(id){const st=staffById(id);if(!st)return;const p=staffPayroll(st),payments=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),leaves=(st.leaves||[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));document.getElementById('staffHistoryHeading').innerText=st.name+' — Staff History';document.getElementById('staffHistoryContent').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">${st.photo?`<img src="${st.photo}" style="width:76px;height:76px;object-fit:cover;border-radius:50%;">`:`<b style="font-size:28px;">${escapeHtml(st.name.slice(0,1).toUpperCase())}</b>`}<div><b>${escapeHtml(st.name)}</b> · ${escapeHtml(st.role||'Staff')}<br>${escapeHtml(st.phone||'')}<br>${escapeHtml(st.address||'')}<br>Hired: ${escapeHtml(st.hiredDate||'—')} · Left: ${escapeHtml(st.leftDate||'—')}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;"><div class="info-card">Agreed Rate<br><b>${staffMoney(st.rate)} / ${escapeHtml(st.cycle)}</b></div><div class="info-card">Total Earned<br><b>${staffMoney(p.earned)}</b></div><div class="info-card">Total Paid<br><b>${staffMoney(p.paid)}</b></div><div class="info-card">Balance<br><b>${staffMoney(Math.abs(p.balance))} ${p.balance>0?'Due':p.balance<0?'Surplus (+)':'Settled'}</b></div><div class="info-card">Total Leaves Availed<br><b>${p.unpaidLeaveDays} day(s)</b></div></div><h4>Payment History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Type</th><th>Purpose</th></tr></thead><tbody>${payments.map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${staffMoney(x.amount)}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(x.purpose||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No payments recorded.</td></tr>'}</tbody></table></div><h4>Leave History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Leave Start</th><th>Return Date</th><th>Days</th><th>Reason / Notes</th></tr></thead><tbody>${leaves.map(x=>`<tr><td>${escapeHtml(x.start)}</td><td>${escapeHtml(x.returnDate||'On leave')}</td><td>${staffDaysBetween(x.start,x.returnDate||staffToday())}</td><td>${escapeHtml(x.reason||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No leave recorded.</td></tr>'}</tbody></table></div>`;document.getElementById('staffHistoryModal').style.display='flex';}
+
+  async function cancelOnlineOrder(orderIdentifier) {
+    if (!currentUser || currentUser.role !== 'Admin') return alert('Only an Admin can cancel an online order.');
+    const password=prompt('Admin authorization required. Enter your admin login password to cancel this order:');
+    if(password===null)return;
+    try {
+      const usersRes=await fetch(`${FIREBASE_DB_URL}/erp/users.json`,{cache:'no-store'});
+      if(!usersRes.ok)throw new Error('Could not verify admin credentials.');
+      const cloudUsers=await usersRes.json();const admin=(Array.isArray(cloudUsers)?cloudUsers:users).find(u=>u.username===currentUser.username&&u.role==='Admin');
+      if(!admin||admin.pass!==password){alert('Incorrect admin password. Order was not cancelled.');return;}
+      const key=String(orderIdentifier),order=pendingOnlineOrders.find(o=>String(o.orderKey||o.orderId)===key);if(!order)return alert('This order is no longer pending. Refresh the list.');
+      if(!confirm(`Cancel online order #${order.orderId}? This will not create a sale or paid receipt.`))return;
+      const cancelled={...order,status:'Cancelled',cancelledAt:new Date().toISOString(),cancelledBy:currentUser.username};
+      const archive=await fetch(`${FIREBASE_DB_URL}/cancelledOrders/${encodeURIComponent(key)}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(cancelled)});
+      if(!archive.ok)throw new Error('Could not save cancellation record.');
+      const del=await fetch(`${FIREBASE_DB_URL}/orders/${encodeURIComponent(key)}.json`,{method:'DELETE'});if(!del.ok)throw new Error('Could not remove order from pending list.');
+      pendingOnlineOrders=pendingOnlineOrders.filter(o=>String(o.orderKey||o.orderId)!==key);renderPendingOnlineOrdersTable(pendingOnlineOrders);const badge=document.getElementById('onlineBadge');if(badge){badge.innerText=pendingOnlineOrders.length;badge.style.display=pendingOnlineOrders.length?'inline-block':'none';}alert('Online order cancelled and saved in the cancellation archive.');
+    } catch(e){alert(e.message||'Unable to cancel order.');}
+  }
+
   async function syncPublicCatalogToCloud(showAlert = false) {
     ensureCategoriesSync();
     const publicPayload = {
@@ -2220,7 +2322,8 @@
       sales: sales,
       inventory: inventory,
       inventoryCategories: inventoryCategories,
-      tableOrders: tableOrders
+      tableOrders: tableOrders,
+      cafeStaff: cafeStaff
     };
 
     try {
