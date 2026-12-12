@@ -272,6 +272,22 @@
     .menu-manager-layout { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr); gap:18px; align-items:start; }
     .menu-manager-list { min-width:0; }
     @media(max-width:760px){ .menu-manager-layout{grid-template-columns:1fr;} }
+
+    .pos-menu-browser { margin-top:8px; }
+    .pos-category-tabs { display:flex;gap:8px;overflow-x:auto;padding:7px 2px 10px;margin:0 0 10px;scrollbar-width:thin; }
+    .pos-category-tab { flex:0 0 auto;white-space:nowrap;border:1px solid var(--border-color);border-radius:20px;padding:7px 14px;background:var(--white);color:var(--text-dark);font-size:13px;font-weight:800;cursor:pointer;width:auto;margin:0; }
+    .pos-category-tab.active,.pos-category-tab:hover { background:var(--sapphire);color:#fff;border-color:var(--sapphire); }
+    .pos-food-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:520px;overflow-y:auto;padding:2px; }
+    .pos-food-card { min-width:0;background:var(--white);border:1px solid var(--border-color);border-radius:15px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.08); }
+    .pos-food-card img { width:100%;aspect-ratio:1.18/1;object-fit:cover;padding:8px 8px 0;border-radius:17px;background:#efefef; }
+    .pos-food-body { padding:8px 10px 5px;flex:1; }
+    .pos-food-cat { display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:9px;background:var(--arctic);color:var(--sapphire);margin-bottom:4px; }
+    .pos-food-name { font-size:14px;font-weight:900;line-height:1.25;margin:2px 0 5px;overflow-wrap:anywhere; }
+    .pos-food-price { font-size:14px;font-weight:900;color:var(--sapphire); }
+    .pos-food-add { width:calc(100% - 16px);margin:6px 8px 9px;padding:9px 6px;font-size:12px;border-radius:20px; }
+    .pos-menu-empty { padding:14px;text-align:center;background:var(--white);border:1px solid var(--border-color);border-radius:10px; }
+    @media(max-width:430px){.pos-food-grid{gap:8px}.pos-food-name{font-size:12px}.pos-food-card img{padding:6px 6px 0}}
+
 </style>
 </head>
 <body>
@@ -380,13 +396,13 @@
           <div class="pos-grid">
             <div>
               <label>Select Item:</label>
-              <div class="menu-picker order-entry-controls">
-                <input id="menuPickerSearch" class="menu-picker-search" type="text" placeholder="Type item name or starting letters..." autocomplete="off" onfocus="showMenuPicker('pos')" oninput="renderMenuPicker('pos')">
-                <div id="menuPickerList" class="menu-picker-list"></div>
+              <div class="menu-picker order-entry-controls pos-menu-browser">
+                <input id="menuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('pos')">
+                <div id="posCategoryTabs" class="pos-category-tabs"></div>
+                <div id="menuPickerList" class="pos-food-grid"></div>
                 <select id="menuSelect" style="display:none;"></select>
+                <input type="hidden" id="itemQty" value="1">
               </div>
-              <label>Quantity:</label>
-              <input type="number" id="itemQty" value="1" min="1">
               <label style="margin-top: 12px;">Deals &amp; Offers:</label>
               <select id="dealSelect"></select>
               <button class="btn" onclick="addSelectedDealToOrder()">+ Add Deal to Order</button>
@@ -593,13 +609,14 @@
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px;">
                 <div style="min-width:130px;flex:1;"><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
                 <div style="min-width:180px;flex:2;"><label>Select Item:</label>
-                  <div class="menu-picker">
-                    <input id="tableMenuPickerSearch" class="menu-picker-search" type="text" placeholder="Type item name or starting letters..." autocomplete="off" onfocus="showMenuPicker('table')" oninput="renderMenuPicker('table')">
-                    <div id="tableMenuPickerList" class="menu-picker-list"></div>
+                  <div class="menu-picker pos-menu-browser">
+                    <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
+                    <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
+                    <div id="tableMenuPickerList" class="pos-food-grid"></div>
                     <select id="tableMenuSelect" style="display:none;"></select>
+                    <input id="tableItemQty" type="hidden" value="1">
                   </div>
                 </div>
-                <div style="width:90px;"><label>Quantity:</label><input id="tableItemQty" type="number" min="1" value="1"></div>
               </div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
                 <div style="flex:1;min-width:150px;"><label>Deals &amp; Offers:</label><select id="tableDealSelect"></select><button class="btn" onclick="addSelectedDealToTable()">+ Add Deal to Order</button></div>
@@ -1390,6 +1407,7 @@
 
   function postLoginSetup() {
     renderCategorySelect();
+    renderMenuPicker('pos');
     renderMenuDropdown();
     renderDealsDropdown();
     renderMenuTable();
@@ -1415,10 +1433,13 @@
     if (panelId === 'receiptsPanel') renderAllReceiptsTable();
     if (panelId === 'onlinePanel') fetchOnlineOrders(false);
     if (panelId === 'tablesPanel') initTablesPanel();
+    if (panelId === 'posPanel') renderMenuPicker('pos');
     if (panelId === 'cafeStaffPanel') renderCafeStaff();
   }
 
   let menuPickerHideTimer = null;
+  let posSelectedCategory = 'ALL';
+  let tableSelectedCategory = 'ALL';
   function showMenuPicker(context) {
     const box=document.getElementById(context==='table'?'tableMenuPickerList':'menuPickerList');
     if(!box)return;
@@ -1430,32 +1451,49 @@
     const box=document.getElementById(context==='table'?'tableMenuPickerList':'menuPickerList');
     if(box) box.classList.remove('open');
   }
+  function selectPosMenuCategory(category, context) {
+    if (context === 'table') tableSelectedCategory = category;
+    else posSelectedCategory = category;
+    renderMenuPicker(context);
+  }
+
   function renderMenuPicker(context) {
-    const isTable=context==='table';
-    const input=document.getElementById(isTable?'tableMenuPickerSearch':'menuPickerSearch');
-    const box=document.getElementById(isTable?'tableMenuPickerList':'menuPickerList');
-    if(!input||!box)return;
-    const query=input.value.trim().toLowerCase();
-    const bill=isTable?(tableOrders[activeTableNumber]||[]):currentBill;
-    const visible=menu.filter(m=>!query || String(m.name||'').toLowerCase().includes(query) || String(m.category||'').toLowerCase().includes(query));
-    box.innerHTML=visible.map(m=>{
-      const added=bill.find(x=>x.name===m.name);
-      const img=m.image||defaultFoodImg;
-      return `<div class="menu-picker-row" role="button" tabindex="0" onclick="addMenuPickerItem('${escapeAttr(m.name)}','${context}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addMenuPickerItem('${escapeAttr(m.name)}','${context}')}">
+    const isTable = context === 'table';
+    const input = document.getElementById(isTable ? 'tableMenuPickerSearch' : 'menuPickerSearch');
+    const box = document.getElementById(isTable ? 'tableMenuPickerList' : 'menuPickerList');
+    const tabs = document.getElementById(isTable ? 'tablePosCategoryTabs' : 'posCategoryTabs');
+    if (!input || !box || !tabs) return;
+    const query = input.value.trim().toLowerCase();
+    const selected = isTable ? tableSelectedCategory : posSelectedCategory;
+    const bill = isTable ? (tableOrders[activeTableNumber] || []) : currentBill;
+    const sortedCategories = [...new Set([...(categories || []), ...menu.map(m => m.category).filter(Boolean)])]
+      .filter(Boolean).sort((a,b) => String(a).localeCompare(String(b), undefined, {sensitivity:'base',numeric:true}));
+    tabs.innerHTML = ['ALL', ...sortedCategories].map(cat =>
+      `<button type="button" class="pos-category-tab ${selected.toLowerCase() === String(cat).toLowerCase() ? 'active' : ''}" onclick="selectPosMenuCategory('${escapeAttr(cat)}','${context}')">${cat === 'ALL' ? 'All Items' : escapeHtml(cat)}</button>`
+    ).join('');
+    const visible = menu.filter(m =>
+      (selected === 'ALL' || String(m.category || '').toLowerCase() === selected.toLowerCase()) &&
+      (!query || String(m.name || '').toLowerCase().includes(query) || String(m.category || '').toLowerCase().includes(query))
+    ).slice().sort((a,b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, {sensitivity:'base',numeric:true}));
+    box.innerHTML = visible.map(m => {
+      const added = bill.some(x => x.name === m.name);
+      const img = m.image || defaultFoodImg;
+      return `<div class="pos-food-card">
         <img src="${escapeAttr(img)}" alt="${escapeHtml(m.name)}" onerror="this.src='${defaultFoodImg}'">
-        <span class="picker-name">${escapeHtml(m.name)} <small>Rs. ${Number(m.price).toFixed(2)}</small></span>
-        ${added?`<button type="button" class="picker-cancel" onclick="event.stopPropagation();cancelMenuPickerItem('${escapeAttr(m.name)}','${context}')">Cancel</button>`:''}
+        <div class="pos-food-body"><span class="pos-food-cat">${escapeHtml(m.category || 'Menu')}</span><div class="pos-food-name">${escapeHtml(m.name)}</div><div class="pos-food-price">Rs. ${Number(m.price).toFixed(2)}</div></div>
+        <button type="button" class="btn pos-food-add" onclick="addMenuPickerItem('${escapeAttr(m.name)}','${context}')">${added ? '＋ Add Another' : '＋ Add to Receipt'}</button>
       </div>`;
-    }).join('') || '<div style="padding:10px;">No matching menu items.</div>';
+    }).join('') || `<div class="pos-menu-empty">No items found${selected === 'ALL' ? '' : ' in ' + escapeHtml(selected)}.</div>`;
     box.classList.add('open');
   }
+
   function addMenuPickerItem(name, context) {
     const item=menu.find(m=>m.name===name);
     if(!item)return;
     const isTable=context==='table';
     const bill=isTable?(tableOrders[activeTableNumber]||(tableOrders[activeTableNumber]=[])):currentBill;
     const existing=bill.find(x=>x.name===name);
-    const qty=Math.max(1,parseInt(document.getElementById(isTable?'tableItemQty':'itemQty').value,10)||1);
+    const qty=1;
     if(!validateStockForItems([{name,qty:qty+(existing?Number(existing.qty):0)}], 'add item')) return;
     if(existing) existing.qty=Number(existing.qty||0)+qty;
     else bill.push({name:item.name,price:Number(item.price),unitPrice:Number(item.price),qty,baseTotal:Number(item.price)*qty,total:Number(item.price)*qty});
@@ -1465,7 +1503,6 @@
     } else { recalculateBillTotals(); renderBillList(); }
     renderMenuPicker(context);
     clearTimeout(menuPickerHideTimer);
-    menuPickerHideTimer=setTimeout(()=>hideMenuPicker(context),1800);
   }
   function cancelMenuPickerItem(name, context) {
     if(context==='table'){
@@ -2020,7 +2057,7 @@
     const sel=document.getElementById('activeTableSelect'); if(!sel) return;
     sel.innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">Table ${i+1}</option>`).join('');
     sel.value=String(activeTableNumber);
-    refreshTableSelectors(); renderTableOrder(); renderTableStatusCards();
+    refreshTableSelectors(); renderTableOrder(); renderTableStatusCards(); renderMenuPicker('table');
     document.getElementById('tableStatusGrid').style.display='grid';
     document.getElementById('tableDetailView').style.display='none';
   }
@@ -2166,8 +2203,20 @@
         document.getElementById('receiptCustomerPhoneDisplay').innerText = phone;
         renderBillList();
         preview.innerHTML = document.getElementById('printableReceipt').innerHTML;
+        // The completed receipt is now safely captured; clear the live table immediately.
+        tableOrders[activeTableNumber] = [];
+        tableOrders[activeTableNumber+'_meta'] = {};
+        persistTableOrders();
+        document.getElementById('tableOrderBody').innerHTML = '<tr><td colspan="5">No items added to this table yet.</td></tr>';
+        document.getElementById('tableSubtotal').innerText = '0.00';
+        document.getElementById('tableDiscountAmount').innerText = '0.00';
+        document.getElementById('tableNetAmount').innerText = '0.00';
+        document.getElementById('tableDiscountInput').value = 0;
+        document.getElementById('tableCustomerInput').value = '';
+        document.getElementById('tablePhoneInput').value = '';
+        renderTableStatusCards();
         document.body.classList.add('print-table-mode');
-        // Print from the locally saved sale immediately; cloud sync runs in the background.
+        // Print the captured paid receipt; the active table is already clear.
         window.print();
         Promise.resolve().then(() => syncErpOnlyToCloud()).catch(error => {
           console.error('Background table sync failed; local sale remains saved:', error);
