@@ -166,7 +166,11 @@
       .panel-section:not(#posPanel),
       #posPanel > .panel-title,
       #posPanel > .pos-grid > div:first-child,
-      .no-print {
+      .no-print,
+      button,
+      .pos-complete-btn,
+      [onclick*="processAndPrint"],
+      [onclick*="completeTableOrder"] {
         display: none !important;
       }
       #appContainer,
@@ -610,7 +614,7 @@
                 <div class="dashed-line"></div>
                 <div class="text-center receipt-developer-credit">Software developed by: Anonymous</div>
               </div>
-              <button class="btn btn-success pos-complete-btn" onclick="processAndPrint()">🖨️ PRINT &amp; COMPLETE BILL</button>
+              <button class="btn btn-success pos-complete-btn no-print" onclick="processAndPrint()">🖨️ PRINT &amp; COMPLETE BILL</button>
             </div>
           </div>
         </div>
@@ -763,7 +767,7 @@
             <div>
               <h3 style="text-align:center;margin:0 0 8px;">Live Sales Paid Receipt</h3>
               <div id="tablePrintableReceipt" class="receipt-container"></div>
-              <button class="btn btn-success pos-complete-btn" onclick="completeTableOrder()">🖨️ PRINT &amp; COMPLETE TABLE BILL</button>
+              <button class="btn btn-success pos-complete-btn no-print" onclick="completeTableOrder()">🖨️ PRINT &amp; COMPLETE TABLE BILL</button>
             </div>
             </div>
           </div>
@@ -950,9 +954,8 @@
               <div><label>Issued To (Individual's Name):</label><input id="issuePerson" type="text" placeholder="Enter person's name"></div>
               <div><label>Issue Date:</label><input id="issueDate" type="date"></div>
               <div><label>Payment Received:</label><select id="issuePayment" onchange="toggleStockIssuePaymentFields()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-              <div id="issuePaymentDetails" style="display:none;"><label>Total Amount (Rs.):</label><input id="issueTotalAmount" type="number" min="0" step="0.01" placeholder="Total amount" oninput="updateStockIssueRemaining()"></div>
-              <div id="issuePaymentReceivedWrap" style="display:none;"><label>Payment Received (Rs.):</label><input id="issueAmountReceived" type="number" min="0" step="0.01" placeholder="Amount received" oninput="updateStockIssueRemaining()"></div>
-              <div id="issuePaymentRemainingWrap" style="display:none;"><label>Payment Remaining (Rs.):</label><input id="issueAmountRemaining" type="number" readonly value="0.00"></div>
+              <div id="issuePaymentDetails" style="display:none;"><label>Payment Received (Rs.):</label><input id="issueAmountReceived" type="number" min="0" step="0.01" placeholder="Enter amount received"></div>
+              <div id="issuePaymentRemainingWrap" style="display:none;"><label>Payment Remaining (Rs.):</label><input id="issueAmountRemaining" type="number" min="0" step="0.01" value="0.00" placeholder="Enter remaining amount manually"></div>
               <div class="issue-purpose"><label>Purpose of Issue:</label><input id="issuePurpose" type="text" placeholder="Write purpose manually"></div>
             </div>
             <button type="button" class="btn btn-success" onclick="saveStockIssue()">Save Stock Issue Record</button>
@@ -992,7 +995,7 @@
             <select id="staffStatusFilter" onchange="renderCafeStaff()" style="max-width:150px;margin:0;"><option value="All">All</option><option value="Active">Active</option><option value="Left">Left</option></select>
           </div>
           <div style="overflow-x:auto;"><table class="data-table" style="min-width:1050px;"><thead><tr><th>S.No</th><th>Photo</th><th>Name of Staff</th><th>Pay Cycle</th><th>Payment</th><th>Last Payment Date</th><th>Balance Status</th><th>Actions</th></tr></thead><tbody id="cafeStaffTableBody"></tbody></table></div>
-          <p style="font-size:12px;color:var(--text-muted,#666);">Payroll balances are calculated from the hired date, agreed pay cycle/rate, recorded unpaid leave, and payment history. All staff records are stored separately from sales and order records.</p>
+          <p style="font-size:12px;color:var(--text-muted,#666);">Payroll balance = pay earned from the hire date through today (less unpaid leave) minus all recorded payments. A surplus means recorded payments are greater than pay accrued so far; check the staff rate, hire date, and any duplicate/extra payment entries. All staff records are stored separately from sales and order records.</p>
         </div>
 
         <div id="staffFormModal" class="modal-overlay" style="display:none;z-index:1200;">
@@ -1752,7 +1755,8 @@
   function getActiveDiscountPercent() {
     const el = document.getElementById('discountPercentInput');
     if (!el) return 0;
-    const val = Number(el.value);
+    const raw = String(el.value ?? '').replace(/,/g, '').trim();
+    const val = raw === '' ? 0 : Number.parseFloat(raw);
     return Number.isFinite(val) && val > 0 ? val : 0;
   }
 
@@ -1861,14 +1865,9 @@
   }
   function toggleStockIssuePaymentFields(){
     const yes=document.getElementById('issuePayment')?.value==='Yes';
-    ['issuePaymentDetails','issuePaymentReceivedWrap','issuePaymentRemainingWrap'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=yes?'block':'none';});
-    if(yes)updateStockIssueRemaining();
+    ['issuePaymentDetails','issuePaymentRemainingWrap'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=yes?'block':'none';});
   }
-  function updateStockIssueRemaining(){
-    const total=Number(document.getElementById('issueTotalAmount')?.value)||0;
-    const received=Number(document.getElementById('issueAmountReceived')?.value)||0;
-    const el=document.getElementById('issueAmountRemaining');if(el)el.value=Math.max(0,total-received).toFixed(2);
-  }
+  function updateStockIssueRemaining(){ /* Remaining payment is intentionally entered manually. */ }
   async function saveStockIssue() {
     const category=document.getElementById('issueCategory').value;
     const qty=document.getElementById('issueQty').value.trim();
@@ -1876,16 +1875,16 @@
     const date=document.getElementById('issueDate').value;
     const purpose=document.getElementById('issuePurpose').value.trim();
     const payment=document.getElementById('issuePayment').value;
-    const totalAmount=payment==='Yes'?(Number(document.getElementById('issueTotalAmount').value)||0):0;
     const amountReceived=payment==='Yes'?(Number(document.getElementById('issueAmountReceived').value)||0):0;
+    const amountRemaining=payment==='Yes'?(Number(document.getElementById('issueAmountRemaining').value)||0):0;
     if(!category) return alert('Please select a stock category.');
     if(!qty || !person || !date || !purpose) return alert("Please enter quantity, person's name, date, and purpose.");
-    if(payment==='Yes' && (!Number.isFinite(totalAmount)||totalAmount<=0||amountReceived<0||amountReceived>totalAmount)) return alert('Enter a valid total amount and received amount (not greater than total).');
-    const amountRemaining=payment==='Yes'?Math.max(0,totalAmount-amountReceived):0;
+    if(payment==='Yes' && (amountReceived<0 || amountRemaining<0)) return alert('Enter valid received and remaining payment amounts.');
+    const totalAmount=amountReceived+amountRemaining;
     stockIssues.push({id:Date.now(),category,qty,person,date,purpose,payment,totalAmount,amountReceived,amountRemaining,createdAt:new Date().toISOString()});
     localStorage.setItem('cafeStockIssues',JSON.stringify(stockIssues));
     await syncErpOnlyToCloud(); renderStockIssues();
-    ['issueQty','issuePerson','issuePurpose','issueTotalAmount','issueAmountReceived'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    ['issueQty','issuePerson','issuePurpose','issueAmountReceived','issueAmountRemaining'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     document.getElementById('issuePayment').value='No';toggleStockIssuePaymentFields();
     alert('Stock issue record saved. Saleable inventory was not changed.');
   }
@@ -1922,7 +1921,7 @@
   }
 
   function applyDiscountToBill() {
-    recalculateBillTotals();
+    // Re-render immediately while the cashier is typing; discount is a fixed Rs. amount.
     renderBillList();
   }
 
@@ -1950,17 +1949,13 @@
       `;
     }).join('');
 
-    const discountAmt = Math.min(discountInput, rawSub);
+    const discountAmt = Math.min(Math.max(0, discountInput), Math.max(0, rawSub));
     document.getElementById('subTotal').innerText = rawSub.toFixed(2);
 
     const discRow = document.getElementById('receiptDiscountRow');
-    if (discountAmt > 0 && currentBill.length > 0) {
-      discRow.style.display = 'table-row';
-      document.getElementById('receiptDiscountPct').innerText = 'Rs.';
-      document.getElementById('receiptDiscountAmt').innerText = discountAmt.toFixed(2);
-    } else {
-      discRow.style.display = 'none';
-    }
+    const discAmountEl = document.getElementById('receiptDiscountAmt');
+    if (discAmountEl) discAmountEl.innerText = discountAmt.toFixed(2);
+    if (discRow) discRow.style.display = (discountAmt > 0 && currentBill.length > 0) ? 'table-row' : 'none';
 
     const delivery = getCurrentDeliveryCharge();
     const deliveryRow = document.getElementById('receiptDeliveryRow');
@@ -2319,7 +2314,9 @@
     if (!body) return;
     body.innerHTML = arr.map((item,index) => `<tr><td>${Number(item.qty)||0}</td><td>${escapeHtml(item.name)}</td><td>${Number(item.price).toFixed(2)}</td><td>${(Number(item.price)*Number(item.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${index})">×</button></td></tr>`).join('') || '<tr><td colspan="5">No items added to this table yet.</td></tr>';
     const subtotal = arr.reduce((sum,item) => sum + Number(item.price)*Number(item.qty),0);
-    const discount = Math.min(subtotal,Math.max(0,Number(document.getElementById('tableDiscountInput').value)||0));
+    const discountRaw = String(document.getElementById('tableDiscountInput')?.value ?? '').replace(/,/g,'').trim();
+    const discountValue = discountRaw === '' ? 0 : Number.parseFloat(discountRaw);
+    const discount = Math.min(Math.max(0,subtotal), Number.isFinite(discountValue) ? Math.max(0,discountValue) : 0);
     document.getElementById('tableSubtotal').innerText = subtotal.toFixed(2);
     document.getElementById('tableDiscountAmount').innerText = discount.toFixed(2);
     document.getElementById('tableNetAmount').innerText = Math.max(0,subtotal-discount).toFixed(2);
@@ -2659,9 +2656,10 @@
   function saveCafeStaff(){const name=document.getElementById('staffName').value.trim(),rate=Number(document.getElementById('staffRate').value);if(!name||!Number.isFinite(rate)||rate<0){alert('Enter the staff full name and a valid agreed rate.');return;}const id=document.getElementById('staffEditId').value||('staff_'+Date.now());const old=staffById(id)||{};const st={...old,id,name,role:document.getElementById('staffRole').value.trim(),cycle:document.getElementById('staffCycle').value,rate,hiredDate:document.getElementById('staffHireDate').value||staffToday(),status:document.getElementById('staffStatus').value,leftDate:document.getElementById('staffStatus').value==='Left'?document.getElementById('staffLeftDate').value:'',photo:staffPhotoDraft,phone:document.getElementById('staffPhone').value.trim(),address:document.getElementById('staffAddress').value.trim(),payments:old.payments||[],leaves:old.leaves||[]};if(old.id)cafeStaff=cafeStaff.map(x=>x.id===id?st:x);else cafeStaff.push(st);saveCafeStaffData();closeStaffModal('staffFormModal');renderCafeStaff();}
   function openStaffPayment(id){document.getElementById('staffPaymentId').value=id;document.getElementById('staffPaymentAmount').value='';document.getElementById('staffPaymentDate').value=staffToday();document.getElementById('staffPaymentType').value='Regular Pay';document.getElementById('staffPaymentPurpose').value='';document.getElementById('staffPaymentModal').style.display='flex';}
   function saveStaffPayment(){const st=staffById(document.getElementById('staffPaymentId').value),amount=Number(document.getElementById('staffPaymentAmount').value);if(!st||!Number.isFinite(amount)||amount<=0){alert('Enter a valid payment amount.');return;}st.payments=st.payments||[];st.payments.push({id:'pay_'+Date.now(),amount,date:document.getElementById('staffPaymentDate').value||staffToday(),type:document.getElementById('staffPaymentType').value,purpose:document.getElementById('staffPaymentPurpose').value.trim()});saveCafeStaffData();closeStaffModal('staffPaymentModal');renderCafeStaff();viewStaffHistory(st.id);}
+  function editStaffPayment(staffId,paymentId){const st=staffById(staffId);if(!st)return;const payment=(st.payments||[]).find(x=>String(x.id)===String(paymentId));if(!payment)return;const amountText=prompt('Correct payment amount (Rs.):',String(payment.amount));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0)return alert('Enter a valid payment amount.');const date=prompt('Payment date (YYYY-MM-DD):',payment.date||staffToday());if(date===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return alert('Enter date as YYYY-MM-DD.');const purpose=prompt('Purpose / notes:',payment.purpose||'');if(purpose===null)return;payment.amount=amount;payment.date=date;payment.purpose=purpose.trim();saveCafeStaffData();renderCafeStaff();viewStaffHistory(st.id);}
   function openStaffLeave(id){document.getElementById('staffLeaveId').value=id;document.getElementById('staffLeaveStart').value=staffToday();document.getElementById('staffLeaveReturn').value='';document.getElementById('staffLeaveReason').value='';document.getElementById('staffLeaveModal').style.display='flex';}
   function saveStaffLeave(){const st=staffById(document.getElementById('staffLeaveId').value),start=document.getElementById('staffLeaveStart').value,ret=document.getElementById('staffLeaveReturn').value;if(!st||!start||(ret&&ret<start)){alert('Enter a valid leave start and return date.');return;}st.leaves=st.leaves||[];st.leaves.push({id:'leave_'+Date.now(),start,returnDate:ret,reason:document.getElementById('staffLeaveReason').value.trim()});saveCafeStaffData();closeStaffModal('staffLeaveModal');renderCafeStaff();}
-  function viewStaffHistory(id){const st=staffById(id);if(!st)return;const p=staffPayroll(st),payments=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),leaves=(st.leaves||[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));document.getElementById('staffHistoryHeading').innerText=st.name+' — Staff History';document.getElementById('staffHistoryContent').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">${st.photo?`<img src="${st.photo}" style="width:76px;height:76px;object-fit:cover;border-radius:50%;">`:`<b style="font-size:28px;">${escapeHtml(st.name.slice(0,1).toUpperCase())}</b>`}<div><b>${escapeHtml(st.name)}</b> · ${escapeHtml(st.role||'Staff')}<br>${escapeHtml(st.phone||'')}<br>${escapeHtml(st.address||'')}<br>Hired: ${escapeHtml(st.hiredDate||'—')} · Left: ${escapeHtml(st.leftDate||'—')}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;"><div class="info-card">Agreed Rate<br><b>${staffMoney(st.rate)} / ${escapeHtml(st.cycle)}</b></div><div class="info-card">Total Earned<br><b>${staffMoney(p.earned)}</b></div><div class="info-card">Total Paid<br><b>${staffMoney(p.paid)}</b></div><div class="info-card">Balance<br><b>${staffMoney(Math.abs(p.balance))} ${p.balance>0?'Due':p.balance<0?'Surplus (+)':'Settled'}</b></div><div class="info-card">Total Leaves Availed<br><b>${p.unpaidLeaveDays} day(s)</b></div></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><h4>Payment History</h4><button class="btn btn-success btn-sm" type="button" onclick="openStaffPayment('${st.id}')">+ Add Today's Payment</button></div><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Date</th><th>Amount Given</th><th>Type</th><th>Purpose</th><th>Remaining Due After Payment</th></tr></thead><tbody>${(()=>{let paidBefore=0;const chronological=payments.slice().reverse();return chronological.map(x=>{paidBefore+=Number(x.amount)||0;const asOf=staffPayroll({...st,status:'Left',leftDate:x.date,payments:(st.payments||[]).filter(y=>(y.date||'')<=(x.date||''))});const remaining=Math.max(0,asOf.balance);return `<tr><td>${escapeHtml(x.date)}</td><td>${staffMoney(x.amount)}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(x.purpose||'—')}</td><td>${staffMoney(remaining)}</td></tr>`;}).reverse().join('')||'<tr><td colspan="5">No payments recorded.</td></tr>';})()}</tbody></table></div><h4>Leave History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Leave Start</th><th>Return Date</th><th>Days</th><th>Reason / Notes</th></tr></thead><tbody>${leaves.map(x=>`<tr><td>${escapeHtml(x.start)}</td><td>${escapeHtml(x.returnDate||'On leave')}</td><td>${staffDaysBetween(x.start,x.returnDate||staffToday())}</td><td>${escapeHtml(x.reason||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No leave recorded.</td></tr>'}</tbody></table></div>`;document.getElementById('staffHistoryModal').style.display='flex';}
+  function viewStaffHistory(id){const st=staffById(id);if(!st)return;const p=staffPayroll(st),payments=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),leaves=(st.leaves||[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));document.getElementById('staffHistoryHeading').innerText=st.name+' — Staff History';document.getElementById('staffHistoryContent').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">${st.photo?`<img src="${st.photo}" style="width:76px;height:76px;object-fit:cover;border-radius:50%;">`:`<b style="font-size:28px;">${escapeHtml(st.name.slice(0,1).toUpperCase())}</b>`}<div><b>${escapeHtml(st.name)}</b> · ${escapeHtml(st.role||'Staff')}<br>${escapeHtml(st.phone||'')}<br>${escapeHtml(st.address||'')}<br>Hired: ${escapeHtml(st.hiredDate||'—')} · Left: ${escapeHtml(st.leftDate||'—')}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;"><div class="info-card">Agreed Rate<br><b>${staffMoney(st.rate)} / ${escapeHtml(st.cycle)}</b></div><div class="info-card">Total Earned<br><b>${staffMoney(p.earned)}</b></div><div class="info-card">Total Paid<br><b>${staffMoney(p.paid)}</b></div><div class="info-card">Balance<br><b>${staffMoney(Math.abs(p.balance))} ${p.balance>0?'Due':p.balance<0?'Surplus (+)':'Settled'}</b></div><div class="info-card">Total Leaves Availed<br><b>${p.unpaidLeaveDays} day(s)</b></div></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><h4>Payment History</h4><button class="btn btn-success btn-sm" type="button" onclick="openStaffPayment('${st.id}')">+ Add Today's Payment</button></div><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Date</th><th>Amount Given</th><th>Type</th><th>Purpose</th><th>Remaining Due After Payment</th><th>Action</th></tr></thead><tbody>${(()=>{let paidBefore=0;const chronological=payments.slice().reverse();return chronological.map(x=>{paidBefore+=Number(x.amount)||0;const asOf=staffPayroll({...st,status:'Left',leftDate:x.date,payments:(st.payments||[]).filter(y=>(y.date||'')<=(x.date||''))});const remaining=Math.max(0,asOf.balance);return `<tr><td>${escapeHtml(x.date)}</td><td>${staffMoney(x.amount)}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(x.purpose||'—')}</td><td>${staffMoney(remaining)}</td><td><button class="btn btn-secondary btn-sm" type="button" onclick="editStaffPayment('${st.id}','${x.id}')">Edit</button></td></tr>`;}).reverse().join('')||'<tr><td colspan="6">No payments recorded.</td></tr>';})()}</tbody></table></div><h4>Leave History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Leave Start</th><th>Return Date</th><th>Days</th><th>Reason / Notes</th></tr></thead><tbody>${leaves.map(x=>`<tr><td>${escapeHtml(x.start)}</td><td>${escapeHtml(x.returnDate||'On leave')}</td><td>${staffDaysBetween(x.start,x.returnDate||staffToday())}</td><td>${escapeHtml(x.reason||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No leave recorded.</td></tr>'}</tbody></table></div>`;document.getElementById('staffHistoryModal').style.display='flex';}
 
   async function cancelOnlineOrder(orderIdentifier) {
     if (!currentUser || currentUser.role !== 'Admin') return alert('Only an Admin can cancel an online order.');
