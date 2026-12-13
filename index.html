@@ -434,35 +434,18 @@
     .table-order-controls-row input,.table-order-controls-row select{margin-bottom:4px;}
     @media(max-width:680px){.table-selected-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-order-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
-</style>
 
-<style id="table-controls-compact-stack-update">
-/* Compact table header controls: selected table, return, deals, and item search in one vertical stack. */
-.tables-workspace .table-selected-row,
-.tables-workspace .table-return-btn,
-.tables-workspace .table-deal-row,
-.tables-workspace .table-search-full {
-  width: min(100%, 360px) !important;
-  max-width: 360px !important;
-  margin: 0 0 7px !important;
-  box-sizing: border-box !important;
-}
-.tables-workspace .table-selected-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
-.tables-workspace .table-selected-row > div { width: 100% !important; max-width: none !important; }
-.tables-workspace .table-return-btn { display: block !important; min-height: 38px !important; padding: 7px 10px !important; }
-.tables-workspace .table-deal-row,
-.tables-workspace .table-search-full { display: flex !important; flex-direction: column !important; gap: 4px !important; }
-.tables-workspace .table-selected-row select,
-.tables-workspace .table-deal-row select,
-.tables-workspace .table-search-full input { width: 100% !important; min-height: 38px !important; box-sizing: border-box !important; }
-@media (min-width: 681px) {
-  .tables-workspace .table-selected-row,
-  .tables-workspace .table-return-btn,
-  .tables-workspace .table-deal-row,
-  .tables-workspace .table-search-full { max-width: 320px !important; }
-}
-</style>
+    /* Table controls stay in one horizontal toolbar above the item browser and beside the receipt. */
+    .table-top-controls-row{display:grid;grid-template-columns:minmax(125px,.9fr) minmax(145px,1fr) minmax(170px,1.2fr) minmax(145px,auto);gap:9px;align-items:end;width:100%;margin:0 0 12px;}
+    .table-top-controls-row>div{min-width:0;margin:0!important;width:100%;}
+    .table-top-controls-row label{display:block;margin:0 0 5px;font-size:12px;font-weight:800;}
+    .table-top-controls-row select,.table-top-controls-row input{width:100%;min-width:0;min-height:42px;margin:0;}
+    .table-top-controls-row .table-selected-row{display:block;}
+    .table-top-controls-row .table-selected-row>div{width:100%;max-width:none;}
+    .table-top-controls-row .table-return-btn{width:100%;min-height:42px;margin:0 0 0!important;padding:8px 6px;font-size:12px;font-weight:800;white-space:normal;border:2px solid #58938E;background:#EAF5F4;color:#245B57;}
+    @media(max-width:680px){.table-top-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-top-controls-row .table-return-btn{min-height:42px;}}
 
+</style>
 </head>
 <body>
 
@@ -782,18 +765,20 @@
             </div>
             <div class="tables-workspace">
             <div>
-              <div class="table-selected-row table-selected-only">
-                <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
+              <div class="table-top-controls-row">
+                <div class="table-selected-row table-selected-only">
+                  <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
+                </div>
+                <div class="table-deal-row">
+                  <label for="tableDealSelect">Deals &amp; Offers:</label>
+                  <select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select>
+                </div>
+                <div class="table-search-row table-search-full">
+                  <label for="tableMenuPickerSearch">Search Item:</label>
+                  <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
+                </div>
+                <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()">← Return to All Tables</button>
               </div>
-              <div class="table-deal-row">
-                <label for="tableDealSelect">Deals &amp; Offers:</label>
-                <select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select>
-              </div>
-              <div class="table-search-row table-search-full">
-                <label for="tableMenuPickerSearch">Search Item:</label>
-                <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
-              </div>
-              <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()" style="width:100%;min-height:44px;font-weight:800;border:2px solid #58938E;background:#EAF5F4;color:#245B57;margin:8px 0 12px;">← Return to All Tables (Keep Pending Order)</button>
               <div class="menu-picker pos-menu-browser">
                     <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
                     <div id="tableMenuPickerList" class="pos-food-grid"></div>
