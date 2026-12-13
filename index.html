@@ -435,6 +435,34 @@
     @media(max-width:680px){.table-selected-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-order-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 </style>
+
+<style id="table-controls-compact-stack-update">
+/* Compact table header controls: selected table, return, deals, and item search in one vertical stack. */
+.tables-workspace .table-selected-row,
+.tables-workspace .table-return-btn,
+.tables-workspace .table-deal-row,
+.tables-workspace .table-search-full {
+  width: min(100%, 360px) !important;
+  max-width: 360px !important;
+  margin: 0 0 7px !important;
+  box-sizing: border-box !important;
+}
+.tables-workspace .table-selected-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+.tables-workspace .table-selected-row > div { width: 100% !important; max-width: none !important; }
+.tables-workspace .table-return-btn { display: block !important; min-height: 38px !important; padding: 7px 10px !important; }
+.tables-workspace .table-deal-row,
+.tables-workspace .table-search-full { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+.tables-workspace .table-selected-row select,
+.tables-workspace .table-deal-row select,
+.tables-workspace .table-search-full input { width: 100% !important; min-height: 38px !important; box-sizing: border-box !important; }
+@media (min-width: 681px) {
+  .tables-workspace .table-selected-row,
+  .tables-workspace .table-return-btn,
+  .tables-workspace .table-deal-row,
+  .tables-workspace .table-search-full { max-width: 320px !important; }
+}
+</style>
+
 </head>
 <body>
 
@@ -573,7 +601,7 @@
                   <p style="font-size:10px; margin:2px 0;">Home delivery available charges are applicable</p>
                 </div>
                 <div class="dashed-line"></div>
-                <div class="text-center no-print" style="font-size: 12px;">SALES PAID RECEIPT</div>
+                <div class="text-center" style="font-size: 12px;">SALES PAID RECEIPT</div>
                 <div class="dashed-line"></div>
                 <table class="info-table">
                   <tr>
@@ -757,7 +785,6 @@
               <div class="table-selected-row table-selected-only">
                 <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
               </div>
-              <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()" style="width:100%;min-height:44px;font-weight:800;border:2px solid #58938E;background:#EAF5F4;color:#245B57;margin:8px 0 12px;">← Return to All Tables (Keep Pending Order)</button>
               <div class="table-deal-row">
                 <label for="tableDealSelect">Deals &amp; Offers:</label>
                 <select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select>
@@ -766,6 +793,7 @@
                 <label for="tableMenuPickerSearch">Search Item:</label>
                 <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
               </div>
+              <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()" style="width:100%;min-height:44px;font-weight:800;border:2px solid #58938E;background:#EAF5F4;color:#245B57;margin:8px 0 12px;">← Return to All Tables (Keep Pending Order)</button>
               <div class="menu-picker pos-menu-browser">
                     <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
                     <div id="tableMenuPickerList" class="pos-food-grid"></div>
@@ -774,10 +802,10 @@
               </div>
               <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Qty</th><th>Item</th><th>Price</th><th>Total</th><th>Remove</th></tr></thead><tbody id="tableOrderBody"></tbody></table></div>
               <div style="text-align:right;margin:12px 0;font-size:16px;"><div>Subtotal: Rs. <b id="tableSubtotal">0.00</b></div><div>Discount: Rs. <b id="tableDiscountAmount">0.00</b></div><div>Net Amount: Rs. <b id="tableNetAmount">0.00</b></div></div>
-              <div class="table-bill-controls" style="display:flex;flex-direction:column;gap:8px;">
-                <div style="width:100%;"><label for="tableDiscountInput">Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()" style="width:100%;"></div>
-                <div style="width:100%;"><label for="tableCustomerInput">Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name" oninput="saveActiveTableMeta();renderTableStatusCards()" style="width:100%;"></div>
-                <div style="width:100%;"><label for="tablePhoneInput">Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone" oninput="saveActiveTableMeta()" style="width:100%;"></div>
+              <div class="table-bill-controls">
+                <div><label for="tableDiscountInput">Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()"></div>
+                <div><label for="tableCustomerInput">Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name" oninput="saveActiveTableMeta();renderTableStatusCards()"></div>
+                <div><label for="tablePhoneInput">Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone" oninput="saveActiveTableMeta()"></div>
                 <button class="btn btn-secondary" style="width:100%;min-height:44px;" onclick="clearActiveTableOrder()">Clear This Table</button>
               </div>
               <p style="font-size:12px;margin-top:10px;">Unfinished orders are saved separately for each table. Select any table card above to open its order.</p>
@@ -1013,7 +1041,7 @@
             <select id="staffStatusFilter" onchange="renderCafeStaff()" style="max-width:150px;margin:0;"><option value="All">All</option><option value="Active">Active</option><option value="Left">Left</option></select>
           </div>
           <div style="overflow-x:auto;"><table class="data-table" style="min-width:1050px;"><thead><tr><th>S.No</th><th>Photo</th><th>Name of Staff</th><th>Pay Cycle</th><th>Payment</th><th>Last Payment Date</th><th>Balance Status</th><th>Actions</th></tr></thead><tbody id="cafeStaffTableBody"></tbody></table></div>
-          <p style="font-size:12px;color:var(--text-muted,#666);">Payroll balance = earned pay (based on the agreed daily / weekly / monthly rate, hire date and unpaid leave) minus all recorded payments. For a daily-paid staff member, the system accrues the agreed daily rate for each calendar day from the hire date through today. A surplus of Rs. 100 means recorded payments are Rs. 100 more than the earned amount calculated from the staff rate; check the agreed rate and payment dates before editing. Use Edit Payment History to add a missed payment with its original date or correct an entry. All staff records are stored separately from sales and order records.</p>
+          <p style="font-size:12px;color:var(--text-muted,#666);">Payroll balance = pay earned from the hire date through today (less unpaid leave) minus all recorded payments. A surplus means recorded payments are greater than pay accrued so far; check the staff rate, hire date, and any duplicate/extra payment entries. All staff records are stored separately from sales and order records.</p>
         </div>
 
         <div id="staffFormModal" class="modal-overlay" style="display:none;z-index:1200;">
@@ -1771,11 +1799,10 @@
   }
 
   function getActiveDiscountPercent() {
-    // Despite the legacy element ID, this field is a fixed Rs. discount amount.
     const el = document.getElementById('discountPercentInput');
     if (!el) return 0;
     const raw = String(el.value ?? '').replace(/,/g, '').trim();
-    const val = raw === '' ? 0 : Number(raw);
+    const val = raw === '' ? 0 : Number.parseFloat(raw);
     return Number.isFinite(val) && val > 0 ? val : 0;
   }
 
@@ -2181,7 +2208,7 @@
           <p style="font-size:10px; margin:2px 0;">Home delivery available charges are applicable</p>
         </div>
         <div class="dashed-line"></div>
-        <div class="text-center no-print" style="font-size: 12px;">SALES PAID RECEIPT</div>
+        <div class="text-center" style="font-size: 12px;">SALES PAID RECEIPT</div>
         <div class="dashed-line"></div>
         <table class="info-table">
           <tr>
@@ -2332,9 +2359,9 @@
     const body = document.getElementById('tableOrderBody');
     if (!body) return;
     body.innerHTML = arr.map((item,index) => `<tr><td>${Number(item.qty)||0}</td><td>${escapeHtml(item.name)}</td><td>${Number(item.price).toFixed(2)}</td><td>${(Number(item.price)*Number(item.qty)).toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="removeTableItem(${index})">×</button></td></tr>`).join('') || '<tr><td colspan="5">No items added to this table yet.</td></tr>';
-    const subtotal = +arr.reduce((sum,item) => sum + Number(item.price)*Number(item.qty),0).toFixed(2);
+    const subtotal = arr.reduce((sum,item) => sum + Number(item.price)*Number(item.qty),0);
     const discountRaw = String(document.getElementById('tableDiscountInput')?.value ?? '').replace(/,/g,'').trim();
-    const discountValue = discountRaw === '' ? 0 : Number(discountRaw);
+    const discountValue = discountRaw === '' ? 0 : Number.parseFloat(discountRaw);
     const discount = Math.min(Math.max(0,subtotal), Number.isFinite(discountValue) ? Math.max(0,discountValue) : 0);
     document.getElementById('tableSubtotal').innerText = subtotal.toFixed(2);
     document.getElementById('tableDiscountAmount').innerText = discount.toFixed(2);
@@ -2665,7 +2692,7 @@
     const q=(document.getElementById('staffSearch')?.value||'').trim().toLowerCase();const filter=document.getElementById('staffStatusFilter')?.value||'All';
     const rows=cafeStaff.filter(st=> (filter==='All'||st.status===filter) && [st.name,st.role,st.phone].join(' ').toLowerCase().includes(q));
     if(!rows.length){body.innerHTML='<tr><td colspan="8" class="text-center">No staff records found.</td></tr>';return;}
-    body.innerHTML=rows.map((st,i)=>{const p=staffPayroll(st),last=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const balance=p.balance>0.009?`<span style="color:#b42318;font-weight:800;">Remaining Due ${staffMoney(p.balance)}</span>`:p.balance<-.009?`<span style="color:#1769aa;font-weight:800;">Surplus (+) ${staffMoney(-p.balance)}</span>`:'<span style="color:#16803c;font-weight:800;">Settled</span>';const avatar=st.photo?`<img src="${st.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:#f4dede;color:#8e0000;align-items:center;justify-content:center;font-weight:900;">${escapeHtml((st.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;return `<tr><td>${i+1}</td><td>${avatar}</td><td><b>${escapeHtml(st.name)}</b><br><small>${escapeHtml(st.role||'Staff')} · ${escapeHtml(st.phone||'No phone')}</small></td><td>${escapeHtml(st.cycle)}</td><td>${staffMoney(st.rate)}<br><small>Latest: ${staffMoney(last?.amount||0)}</small></td><td>${last?escapeHtml(last.date):'—'}</td><td>${balance}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="viewStaffHistory('${st.id}')">Edit Payment History</button><button class="btn btn-secondary btn-sm" onclick="openStaffLeave('${st.id}')">Log Leave</button><button class="btn btn-sm" onclick="editCafeStaff('${st.id}')">Edit</button></div></td></tr>`;}).join('');
+    body.innerHTML=rows.map((st,i)=>{const p=staffPayroll(st),last=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const balance=p.balance>0.009?`<span style="color:#b42318;font-weight:800;">Remaining Due ${staffMoney(p.balance)}</span>`:p.balance<-.009?`<span style="color:#1769aa;font-weight:800;">Surplus (+) ${staffMoney(-p.balance)}</span>`:'<span style="color:#16803c;font-weight:800;">Settled</span>';const avatar=st.photo?`<img src="${st.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:#f4dede;color:#8e0000;align-items:center;justify-content:center;font-weight:900;">${escapeHtml((st.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;return `<tr><td>${i+1}</td><td>${avatar}</td><td><b>${escapeHtml(st.name)}</b><br><small>${escapeHtml(st.role||'Staff')} · ${escapeHtml(st.phone||'No phone')}</small></td><td>${escapeHtml(st.cycle)}</td><td>${staffMoney(st.rate)}<br><small>Latest: ${staffMoney(last?.amount||0)}</small></td><td>${last?escapeHtml(last.date):'—'}</td><td>${balance}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="viewStaffHistory('${st.id}')">Payment History</button><button class="btn btn-secondary btn-sm" onclick="openStaffLeave('${st.id}')">Log Leave</button><button class="btn btn-sm" onclick="editCafeStaff('${st.id}')">Edit</button></div></td></tr>`;}).join('');
   }
   function closeStaffModal(id){const el=document.getElementById(id);if(el)el.style.display='none';}
   function openStaffForm(){document.getElementById('staffFormHeading').innerText='Add Cafe Staff';document.getElementById('staffEditId').value='';['staffName','staffRole','staffRate','staffLeftDate','staffPhone','staffAddress'].forEach(id=>document.getElementById(id).value='');document.getElementById('staffCycle').value='Daily';document.getElementById('staffHireDate').value=staffToday();document.getElementById('staffStatus').value='Active';document.getElementById('staffPhoto').value='';staffPhotoDraft='';document.getElementById('staffPhotoPreview').style.display='none';toggleStaffLeftDate();document.getElementById('staffFormModal').style.display='flex';}
