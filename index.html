@@ -97,7 +97,7 @@
     .receipt-container { width:100%; max-width:480px; font-family: 'Courier New', Courier, monospace; font-weight: bold; background-color: #FFF; padding: 16px; border: 1px solid var(--sapphire); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 6px; width: 370px; max-width:100%; margin: 0 auto; color: #000 !important; box-sizing: border-box; }
     .receipt-container * { color: #000 !important; }
     .receipt-logo-wrap { text-align: center; margin-bottom: 4px; }
-    .receipt-logo { width: 78px; height: 78px; border-radius: 6px; object-fit: contain; display: inline-block; }
+    .receipt-logo { width: 88px; height: 88px; border-radius: 6px; object-fit: contain; display: inline-block; }
     .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
     .item-table, .info-table, .totals-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .item-table th, .item-table td { padding: 5px 1px; }
@@ -384,6 +384,40 @@
     @media (max-width:680px) { .pos-food-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .stock-issue-form { grid-template-columns:repeat(2,minmax(0,1fr)); } .stock-issue-form .issue-purpose { grid-column:span 2; } }
     @media (max-width:380px) { .pos-food-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+
+    /* Latest POS layout refinements */
+    .pos-control-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;}
+    .pos-control-pair>div{min-width:0;}
+    .pos-control-pair label{margin-top:8px;}
+    .pos-control-pair input{margin-bottom:5px;}
+    .online-orders-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin-bottom:15px;}
+    .online-orders-toolbar>button{flex:0 1 auto;white-space:nowrap;}
+    .online-period-control{flex:0 1 155px;min-width:125px;}
+    .online-orders-toolbar select,.online-orders-toolbar input{margin:0;min-width:0;padding:7px 8px;}
+    .online-orders-toolbar>input[type="search"]{flex:1 1 190px;min-width:150px;}
+    .online-custom-dates{display:flex;gap:5px;flex:0 1 250px;min-width:190px;}
+    .online-custom-dates input{width:50%;}
+    .online-search-button{flex:0 0 auto;}
+    .receipt-developer-credit{font-size:10px;line-height:1.2;margin:4px 0 0;padding:0;}
+    .receipt-logo{width:88px;height:88px;}
+    @media(min-width:681px){
+      .pos-grid,.tables-workspace{grid-template-columns:minmax(0,1fr) minmax(245px,25%);gap:12px;}
+      #printableReceipt,#tablePrintableReceipt{width:100%;max-width:100%;padding:12px;}
+    }
+    @media(max-width:1100px){.online-orders-toolbar{flex-wrap:wrap;}.online-orders-toolbar>input[type="search"]{flex:1 1 220px;}}
+    @media(max-width:680px){.pos-control-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}.online-orders-toolbar{flex-wrap:wrap;}.online-orders-toolbar>*{flex:1 1 45%;}.online-custom-dates{flex:1 1 100%;}.online-orders-toolbar>input[type="search"]{flex:1 1 100%;}.online-search-button{flex:1 1 100%;}}
+
+
+    .table-selected-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;margin:0 0 8px;}
+    .table-selected-row>div{width:100%;max-width:100%;min-width:0;}
+    .table-selected-row label{margin-top:4px;}
+    .table-search-row input{width:100%;margin:4px 0 10px;}
+    .table-order-controls-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px;align-items:end;}
+    .table-order-controls-row>div{min-width:0;}
+    .table-order-controls-row label{margin-top:4px;}
+    .table-order-controls-row input,.table-order-controls-row select{margin-bottom:4px;}
+    @media(max-width:680px){.table-selected-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-order-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
 </style>
 </head>
 <body>
@@ -473,7 +507,8 @@
           <li class="nav-item admin-only" id="nav-menu" onclick="switchPanel('menuPanel', this)"><span>📋 Permanent Menu</span></li>
           <li class="nav-item admin-only" id="nav-deals" onclick="switchPanel('dealsPanel', this)"><span>🏷️ Manage Deals & Offers</span></li>
           <li class="nav-item admin-only" id="nav-sales" onclick="switchPanel('salesPanel', this)"><span>📊 Sales & Analytics</span></li>
-          <li class="nav-item admin-only" id="nav-inventory" onclick="switchPanel('inventoryPanel', this)"><span>📦 Inventory & Stock</span></li>
+          <li class="nav-item admin-only" id="nav-inventory" onclick="switchPanel('inventoryPanel', this)"><span>📦 Inventory &amp; Stock Cafe</span></li>
+          <li class="nav-item admin-only" id="nav-stock-issued" onclick="switchPanel('stockIssuedPanel', this)"><span>📤 Stock Issued</span></li>
           <li class="nav-item admin-only" id="nav-users" onclick="switchPanel('usersPanel', this)"><span>👥 User Management</span></li>
           <li class="nav-item admin-only" id="nav-cafe-staff" onclick="switchPanel('cafeStaffPanel', this)"><span>👨‍🍳 Cafe Staff</span></li>
           <li class="nav-item admin-only" id="nav-backup" onclick="switchPanel('backupPanel', this)"><span>💾 Backup & Restore</span></li>
@@ -499,18 +534,17 @@
                 <input type="hidden" id="itemQty" value="1">
               </div>
               <label style="margin-top: 12px;">Deals &amp; Offers:</label>
-              <select id="dealSelect"></select>
-              <button class="btn" onclick="addSelectedDealToOrder()">+ Add Deal to Order</button>
+              <select id="dealSelect" onchange="addSelectedDealToOrder()"><option value="">Select a deal to add</option></select>
               <button class="btn btn-secondary" onclick="resetCurrentBill()">Clear Current Order</button>
-              <label style="margin-top: 12px;">Add Discount (Rs.):</label>
-              <input type="number" id="discountPercentInput" min="0" step="any" placeholder="Enter discount amount" oninput="applyDiscountToBill()">
-              <label style="margin-top: 10px;">Delivery Charges (optional):</label>
-              <input type="number" id="deliveryChargeInput" min="0" step="any" value="0" placeholder="Enter delivery charges" oninput="renderBillList()">
-              <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
-              <label>Customer Name:</label>
-              <input type="text" id="customerInput" value="Cash" oninput="document.getElementById('receiptCustomerName').innerText = this.value || 'Cash'">
-              <label>Customer Mobile Phone:</label>
-              <input type="text" id="customerPhoneInput" placeholder="e.g. 03001234567" value="" oninput="document.getElementById('receiptCustomerPhoneDisplay').innerText = this.value || 'N/A'">
+              <div class="pos-control-pair">
+                <div><label>Add Discount (Rs.):</label><input type="number" id="discountPercentInput" min="0" step="any" placeholder="Enter discount amount" oninput="applyDiscountToBill()"></div>
+                <div><label>Delivery Charges (optional):</label><input type="number" id="deliveryChargeInput" min="0" step="any" value="0" placeholder="Enter delivery charges" oninput="renderBillList()"></div>
+              </div>
+              <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
+              <div class="pos-control-pair">
+                <div><label>Customer Name:</label><input type="text" id="customerInput" value="Cash" oninput="document.getElementById('receiptCustomerName').innerText = this.value || 'Cash'"></div>
+                <div><label>Customer Mobile Phone:</label><input type="text" id="customerPhoneInput" placeholder="e.g. 03001234567" value="" oninput="document.getElementById('receiptCustomerPhoneDisplay').innerText = this.value || 'N/A'"></div>
+              </div>
             </div>
             <div class="pos-receipt-column">
               <div class="receipt-container" id="printableReceipt">
@@ -574,10 +608,7 @@
                   <p style="margin:2px 0;">📍 Bhiria Road Sindh, Pakistan</p>
                 </div>
                 <div class="dashed-line"></div>
-                <div class="text-center" style="font-size: 9.5px; line-height: 1.35; margin: 4px 0;">
-                  <div>Software developed by Nova software developer</div>
-                  <div>Email: annonymmous3@gmail.com</div>
-                </div>
+                <div class="text-center receipt-developer-credit">Software developed by: Anonymous</div>
               </div>
               <button class="btn btn-success pos-complete-btn" onclick="processAndPrint()">🖨️ PRINT &amp; COMPLETE BILL</button>
             </div>
@@ -642,13 +673,20 @@
         <!-- Online Orders Panel -->
         <div id="onlinePanel" class="panel-section">
           <div class="panel-title">Online Orders Management</div>
-          <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap;">
+          <div class="online-orders-toolbar">
             <button class="btn btn-sm" id="btnOnlineTabPending" onclick="switchOnlineTab('pending')">📥 Pending Incoming Orders</button>
             <button class="btn btn-sm btn-secondary" id="btnOnlineTabCompleted" onclick="switchOnlineTab('completed')">✅ Completed Orders Archive</button>
             <button class="btn btn-sm btn-secondary" onclick="fetchOnlineOrders(true)">🔄 Refresh Orders</button>
-            <div style="flex: 1; min-width: 220px; max-width: 350px; margin-left: auto;">
-              <input type="text" id="onlineSearchInput" placeholder="Search orders by Name, Mobile, Order #" oninput="filterOnlineOrders()" style="margin: 0; padding: 6px 10px;">
+            <div class="online-period-control">
+              <select id="onlinePeriodFilter" aria-label="Select order period" onchange="toggleOnlineCustomDates()">
+                <option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="custom">Custom Date Range</option><option value="all">All Time</option>
+              </select>
             </div>
+            <div id="onlineCustomDateRange" class="online-custom-dates" style="display:none;">
+              <input type="date" id="onlineStartDate" aria-label="From date"><input type="date" id="onlineEndDate" aria-label="To date">
+            </div>
+            <input type="search" id="onlineSearchInput" placeholder="Search Name, Mobile or Order #" aria-label="Search online orders">
+            <button class="btn btn-sm online-search-button" type="button" onclick="searchOnlineOrders()">🔎 Search Order</button>
           </div>
 
           <div id="onlinePendingSubPanel">
@@ -701,19 +739,21 @@
             </div>
             <div class="tables-workspace">
             <div>
-              <div class="table-selected-row"><div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div></div>
+              <div class="table-selected-row">
+                <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
+                <div class="table-search-row"><label>Search Item:</label><input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')"></div>
+              </div>
+              <div class="table-order-controls-row">
+                <div><label>Deals &amp; Offers:</label><select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select></div>
+                <div><label>Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()"></div>
+                <div><label>Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name" oninput="renderTableStatusCards()"></div>
+                <div><label>Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone" oninput="saveActiveTableMeta()"></div>
+              </div>
               <div class="menu-picker pos-menu-browser">
-                    <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
                     <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
                     <div id="tableMenuPickerList" class="pos-food-grid"></div>
                     <select id="tableMenuSelect" style="display:none;"></select>
                     <input id="tableItemQty" type="hidden" value="1">
-              </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-                <div style="flex:1;min-width:150px;"><label>Deals &amp; Offers:</label><select id="tableDealSelect"></select><button class="btn" onclick="addSelectedDealToTable()">+ Add Deal to Order</button></div>
-                <div style="flex:1;min-width:150px;"><label>Add Discount (Rs.):</label><input id="tableDiscountInput" type="number" min="0" step="any" value="0" oninput="renderTableOrder()"></div>
-                <div style="flex:1;min-width:150px;"><label>Customer Name (optional):</label><input id="tableCustomerInput" placeholder="Customer name" oninput="renderTableStatusCards()"></div>
-                <div style="flex:1;min-width:150px;"><label>Customer Phone (optional):</label><input id="tablePhoneInput" placeholder="Customer phone" oninput="saveActiveTableMeta()"></div>
               </div>
               <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Qty</th><th>Item</th><th>Price</th><th>Total</th><th>Remove</th></tr></thead><tbody id="tableOrderBody"></tbody></table></div>
               <div style="text-align:right;margin:12px 0;font-size:16px;"><div>Subtotal: Rs. <b id="tableSubtotal">0.00</b></div><div>Discount: Rs. <b id="tableDiscountAmount">0.00</b></div><div>Net Amount: Rs. <b id="tableNetAmount">0.00</b></div></div>
@@ -887,6 +927,20 @@
             </select>
             <button class="btn btn-success" style="margin-top: 5px;" onclick="downloadInventorySelectedFormat()">📥 Download Purchase Details</button>
           </div>
+
+          <div id="inventoryAlerts" aria-live="polite"></div>
+          <table class="data-table" style="margin-top:20px;">
+            <thead>
+              <tr><th>Item Name</th><th>Category</th><th>Stock Qty</th><th>Unit Cost</th><th>Total Value</th><th>Date Added</th><th>Action</th></tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+
+
+        <div id="stockIssuedPanel" class="panel-section admin-only">
+          <div class="panel-title">Stock Issued — Separate Records</div>
+          <p>These records are stored separately and do not deduct from saleable inventory or change menu items.</p>
           <section class="stock-issue-panel">
             <h3>📤 Stock Issued (Separate Record)</h3>
             <p>Record category-wise stock issued for a person or purpose. This record does not deduct from saleable inventory or affect menu items.</p>
@@ -895,19 +949,15 @@
               <div><label>Quantity / Weight / Units:</label><input id="issueQty" type="text" placeholder="e.g. 2 kg / 5 packets"></div>
               <div><label>Issued To (Individual's Name):</label><input id="issuePerson" type="text" placeholder="Enter person's name"></div>
               <div><label>Issue Date:</label><input id="issueDate" type="date"></div>
-              <div><label>Payment Received:</label><select id="issuePayment"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+              <div><label>Payment Received:</label><select id="issuePayment" onchange="toggleStockIssuePaymentFields()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+              <div id="issuePaymentDetails" style="display:none;"><label>Total Amount (Rs.):</label><input id="issueTotalAmount" type="number" min="0" step="0.01" placeholder="Total amount" oninput="updateStockIssueRemaining()"></div>
+              <div id="issuePaymentReceivedWrap" style="display:none;"><label>Payment Received (Rs.):</label><input id="issueAmountReceived" type="number" min="0" step="0.01" placeholder="Amount received" oninput="updateStockIssueRemaining()"></div>
+              <div id="issuePaymentRemainingWrap" style="display:none;"><label>Payment Remaining (Rs.):</label><input id="issueAmountRemaining" type="number" readonly value="0.00"></div>
               <div class="issue-purpose"><label>Purpose of Issue:</label><input id="issuePurpose" type="text" placeholder="Write purpose manually"></div>
             </div>
             <button type="button" class="btn btn-success" onclick="saveStockIssue()">Save Stock Issue Record</button>
-            <div style="overflow-x:auto;margin-top:14px;"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Quantity</th><th>Issued To</th><th>Purpose</th><th>Payment Received</th></tr></thead><tbody id="stockIssuesTableBody"></tbody></table></div>
+            <div style="overflow-x:auto;margin-top:14px;"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Quantity</th><th>Issued To</th><th>Purpose</th><th>Payment Received</th><th>Received Amount</th><th>Remaining</th></tr></thead><tbody id="stockIssuesTableBody"></tbody></table></div>
           </section>
-          <div id="inventoryAlerts" aria-live="polite"></div>
-          <table class="data-table" style="margin-top:20px;">
-            <thead>
-              <tr><th>Item Name</th><th>Category</th><th>Stock Qty</th><th>Unit Cost</th><th>Total Value</th><th>Date Added</th><th>Action</th></tr>
-            </thead>
-            <tbody id="inventoryTableBody"></tbody>
-          </table>
         </div>
 
         <!-- User Management Panel -->
@@ -959,7 +1009,7 @@
             <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffFormModal')">Cancel</button><button class="btn btn-success" onclick="saveCafeStaff()">Save Staff</button></div>
           </div>
         </div>
-        <div id="staffPaymentModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:480px;width:96%;"><h3>Give Staff Payment</h3><input type="hidden" id="staffPaymentId"><label>Payment Amount (Rs.) *</label><input id="staffPaymentAmount" type="number" min="0.01" step="0.01"><label>Date Given</label><input id="staffPaymentDate" type="date"><label>Payment Type</label><select id="staffPaymentType"><option>Regular Pay</option><option>Advance</option><option>Bonus</option></select><label>Purpose / Notes</label><input id="staffPaymentPurpose" placeholder="Weekly salary, emergency advance, etc."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffPaymentModal')">Cancel</button><button class="btn btn-success" onclick="saveStaffPayment()">Save Payment</button></div></div></div>
+        <div id="staffPaymentModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:480px;width:96%;"><h3>Add Staff Payment Record</h3><input type="hidden" id="staffPaymentId"><label>Payment Amount (Rs.) *</label><input id="staffPaymentAmount" type="number" min="0.01" step="0.01"><label>Date Given</label><input id="staffPaymentDate" type="date"><label>Payment Type</label><select id="staffPaymentType"><option>Regular Pay</option><option>Advance</option><option>Bonus</option></select><label>Purpose / Notes</label><input id="staffPaymentPurpose" placeholder="Weekly salary, emergency advance, etc."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffPaymentModal')">Cancel</button><button class="btn btn-success" onclick="saveStaffPayment()">Save Payment</button></div></div></div>
         <div id="staffLeaveModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:480px;width:96%;"><h3>Log Staff Leave</h3><input type="hidden" id="staffLeaveId"><label>Leave Start Date</label><input id="staffLeaveStart" type="date"><label>Return Date</label><input id="staffLeaveReturn" type="date"><label>Leave Reason / Notes</label><textarea id="staffLeaveReason" rows="2"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn btn-secondary" onclick="closeStaffModal('staffLeaveModal')">Cancel</button><button class="btn btn-success" onclick="saveStaffLeave()">Save Leave</button></div></div></div>
         <div id="staffHistoryModal" class="modal-overlay" style="display:none;z-index:1200;"><div class="modal-card" style="max-width:850px;width:96%;max-height:90vh;overflow:auto;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;"><h3 id="staffHistoryHeading">Staff History</h3><button class="btn btn-secondary" onclick="closeStaffModal('staffHistoryModal')">Close</button></div><div id="staffHistoryContent"></div></div></div>
 
@@ -1542,7 +1592,7 @@
     if (panelId === 'tablesPanel') initTablesPanel();
     if (panelId === 'posPanel') renderMenuPicker('pos');
     if (panelId === 'cafeStaffPanel') renderCafeStaff();
-    if (panelId === 'inventoryPanel') renderStockIssues();
+    if (panelId === 'inventoryPanel' || panelId === 'stockIssuedPanel') renderStockIssues();
   }
 
   let menuPickerHideTimer = null;
@@ -1652,20 +1702,17 @@
 
   function renderDealsDropdown() {
     const sel = document.getElementById('dealSelect');
-    const addButton = sel && sel.nextElementSibling;
     if (!sel) return;
     const availableDeals = getCurrentlyAvailableDeals();
     if (!availableDeals.length) {
       sel.innerHTML = '<option value="">No active deals available</option>';
       sel.disabled = true;
-      if (addButton && addButton.tagName === 'BUTTON') addButton.disabled = true;
       return;
     }
     sel.disabled = false;
-    sel.innerHTML = availableDeals.map(({ deal, index }) =>
+    sel.innerHTML = '<option value="">Select a deal to add</option>' + availableDeals.map(({ deal, index }) =>
       `<option value="${index}">${escapeHtml(deal.title)} - Rs. ${Number(deal.price).toFixed(2)}</option>`
     ).join('');
-    if (addButton && addButton.tagName === 'BUTTON') addButton.disabled = false;
   }
 
   function addSelectedDealToOrder() {
@@ -1699,6 +1746,7 @@
     }
     recalculateBillTotals();
     renderBillList();
+    sel.value = '';
   }
 
   function getActiveDiscountPercent() {
@@ -1809,7 +1857,17 @@
     const cat=document.getElementById('issueCategory');
     if(cat){const cats=[...new Set([...inventoryCategories,...inventory.map(x=>x.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));cat.innerHTML=cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="">No categories available</option>';}
     const body=document.getElementById('stockIssuesTableBody');
-    if(body) body.innerHTML=stockIssues.slice().reverse().map(x=>`<tr><td>${escapeHtml(x.date||'')}</td><td>${escapeHtml(x.category||'')}</td><td>${escapeHtml(x.qty||'')}</td><td>${escapeHtml(x.person||'')}</td><td>${escapeHtml(x.purpose||'')}</td><td>${escapeHtml(x.payment||'No')}</td></tr>`).join('') || '<tr><td colspan="6">No stock issue records yet.</td></tr>';
+    if(body) body.innerHTML=stockIssues.slice().reverse().map(x=>`<tr><td>${escapeHtml(x.date||'')}</td><td>${escapeHtml(x.category||'')}</td><td>${escapeHtml(x.qty||'')}</td><td>${escapeHtml(x.person||'')}</td><td>${escapeHtml(x.purpose||'')}</td><td>${escapeHtml(x.payment||'No')}</td><td>${x.payment==='Yes'?'Rs. '+(Number(x.amountReceived)||0).toFixed(2):'—'}</td><td>${x.payment==='Yes'?'Rs. '+(Number(x.amountRemaining)||0).toFixed(2):'—'}</td></tr>`).join('') || '<tr><td colspan="8">No stock issue records yet.</td></tr>';
+  }
+  function toggleStockIssuePaymentFields(){
+    const yes=document.getElementById('issuePayment')?.value==='Yes';
+    ['issuePaymentDetails','issuePaymentReceivedWrap','issuePaymentRemainingWrap'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=yes?'block':'none';});
+    if(yes)updateStockIssueRemaining();
+  }
+  function updateStockIssueRemaining(){
+    const total=Number(document.getElementById('issueTotalAmount')?.value)||0;
+    const received=Number(document.getElementById('issueAmountReceived')?.value)||0;
+    const el=document.getElementById('issueAmountRemaining');if(el)el.value=Math.max(0,total-received).toFixed(2);
   }
   async function saveStockIssue() {
     const category=document.getElementById('issueCategory').value;
@@ -1818,12 +1876,17 @@
     const date=document.getElementById('issueDate').value;
     const purpose=document.getElementById('issuePurpose').value.trim();
     const payment=document.getElementById('issuePayment').value;
+    const totalAmount=payment==='Yes'?(Number(document.getElementById('issueTotalAmount').value)||0):0;
+    const amountReceived=payment==='Yes'?(Number(document.getElementById('issueAmountReceived').value)||0):0;
     if(!category) return alert('Please select a stock category.');
     if(!qty || !person || !date || !purpose) return alert("Please enter quantity, person's name, date, and purpose.");
-    stockIssues.push({id:Date.now(),category,qty,person,date,purpose,payment,createdAt:new Date().toISOString()});
+    if(payment==='Yes' && (!Number.isFinite(totalAmount)||totalAmount<=0||amountReceived<0||amountReceived>totalAmount)) return alert('Enter a valid total amount and received amount (not greater than total).');
+    const amountRemaining=payment==='Yes'?Math.max(0,totalAmount-amountReceived):0;
+    stockIssues.push({id:Date.now(),category,qty,person,date,purpose,payment,totalAmount,amountReceived,amountRemaining,createdAt:new Date().toISOString()});
     localStorage.setItem('cafeStockIssues',JSON.stringify(stockIssues));
     await syncErpOnlyToCloud(); renderStockIssues();
-    ['issueQty','issuePerson','issuePurpose'].forEach(id=>document.getElementById(id).value='');
+    ['issueQty','issuePerson','issuePurpose','issueTotalAmount','issueAmountReceived'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    document.getElementById('issuePayment').value='No';toggleStockIssuePaymentFields();
     alert('Stock issue record saved. Saleable inventory was not changed.');
   }
 
@@ -2144,15 +2207,7 @@
           </tr>
         </table>
         <div class="dashed-line"></div>
-        <div class="text-center" style="font-size: 9.5px; line-height: 1.35; margin: 4px 0;">
-          <div>Software developed by Nova software developer</div>
-          <div>Email: annonymmous3@gmail.com</div>
-        </div>
-        <div class="dashed-line"></div>
-        <div class="text-center" style="font-size: 10px; margin-top: 8px;">
-          <p style="margin:2px 0;">Your trust is our success</p>
-          <p style="margin:2px 0;">📍 Bhiria Road Sindh, Pakistan</p>
-        </div>
+        <div class="text-center receipt-developer-credit">Software developed by: Anonymous</div>
       </div>
     `;
 
@@ -2209,7 +2264,7 @@
       return;
     }
     dealSel.disabled = false;
-    dealSel.innerHTML = availableDeals.map(({deal,index}) => `<option value="${index}">${escapeHtml(deal.title)} - Rs. ${Number(deal.price).toFixed(2)}</option>`).join('');
+    dealSel.innerHTML = '<option value="">Select a deal to add</option>' + availableDeals.map(({deal,index}) => `<option value="${index}">${escapeHtml(deal.title)} - Rs. ${Number(deal.price).toFixed(2)}</option>`).join('');
     if (addButton) addButton.disabled = false;
   }
   function saveActiveTableMeta(){tableOrders[activeTableNumber+'_meta']={customer:document.getElementById('tableCustomerInput').value.trim(),phone:document.getElementById('tablePhoneInput').value.trim()};persistTableOrders();}
@@ -2256,6 +2311,7 @@
     saveActiveTableMeta();
     persistTableOrders();
     renderTableOrder();
+    sel.value = '';
   }
   function renderTableOrder() {
     const arr = tableOrders[activeTableNumber] || [];
@@ -2393,8 +2449,9 @@
       document.getElementById('onlineCompletedSubPanel').style.display = 'block';
       document.getElementById('btnOnlineTabCompleted').classList.remove('btn-secondary');
       document.getElementById('btnOnlineTabPending').classList.add('btn-secondary');
-      renderCompletedOnlineOrdersTable();
+      searchOnlineOrders();
     }
+    if(tab==='pending')searchOnlineOrders();
   }
 
   async function fetchOnlineOrders(userAlert = false) {
@@ -2412,7 +2469,7 @@
         badge.innerText = pendingOnlineOrders.length;
         badge.style.display = pendingOnlineOrders.length > 0 ? 'inline-block' : 'none';
       }
-      renderPendingOnlineOrdersTable(pendingOnlineOrders);
+      searchOnlineOrders();
       if (userAlert) alert("✅ Synchronized online orders!");
       return true;
     } catch (e) {
@@ -2444,14 +2501,14 @@
     `).join('');
   }
 
-  function renderCompletedOnlineOrdersTable() {
+  function renderCompletedOnlineOrdersTable(ordersList = completedOnlineOrders) {
     const tbody = document.getElementById('completedOrdersTableBody');
     if (!tbody) return;
-    if (completedOnlineOrders.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No completed orders archive.</td></tr>';
+    if (ordersList.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No orders found for the selected period/search.</td></tr>';
       return;
     }
-    tbody.innerHTML = completedOnlineOrders.slice().reverse().map(o => `
+    tbody.innerHTML = ordersList.slice().reverse().map(o => `
       <tr>
         <td>#${o.orderId}</td>
         <td>${o.completedAt ? new Date(o.completedAt).toLocaleString() : 'N/A'}</td>
@@ -2464,14 +2521,42 @@
     `).join('');
   }
 
-  function filterOnlineOrders() {
-    const q = document.getElementById('onlineSearchInput').value.trim().toLowerCase();
-    const filtered = pendingOnlineOrders.filter(o => 
-      String(o.orderId).toLowerCase().includes(q) ||
-      String(o.customerName).toLowerCase().includes(q) ||
-      String(o.phone).toLowerCase().includes(q)
-    );
-    renderPendingOnlineOrdersTable(filtered);
+  function toggleOnlineCustomDates(){
+    const custom=document.getElementById('onlinePeriodFilter')?.value==='custom';
+    const box=document.getElementById('onlineCustomDateRange');if(box)box.style.display=custom?'flex':'none';
+  }
+  function onlineOrderDate(o){
+    const raw=o.completedAt||o.timestamp||o.date||o.createdAt||'';
+    const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
+  }
+  function onlineDateMatches(o){
+    const period=document.getElementById('onlinePeriodFilter')?.value||'today';
+    const d=onlineOrderDate(o);if(period==='all')return true;if(!d)return false;
+    const now=new Date();const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());let end=new Date(start);
+    if(period==='today'){}
+    else if(period==='week'){const day=(start.getDay()+6)%7;start.setDate(start.getDate()-day);}
+    else if(period==='month'){start.setDate(1);}
+    else if(period==='custom'){
+      const from=document.getElementById('onlineStartDate')?.value;const to=document.getElementById('onlineEndDate')?.value;
+      if(!from||!to)return false;const lo=new Date(from+'T00:00:00'),hi=new Date(to+'T23:59:59.999');return d>=lo&&d<=hi;
+    }
+    end.setHours(23,59,59,999);return d>=start&&d<=end;
+  }
+  function filterOnlineOrders(){
+    const q=(document.getElementById('onlineSearchInput')?.value||'').trim().toLowerCase();
+    const isCompleted=document.getElementById('onlineCompletedSubPanel')?.style.display!=='none';
+    const source=isCompleted?completedOnlineOrders:pendingOnlineOrders;
+    return source.filter(o=>onlineDateMatches(o)&&(!q||[o.orderId,o.customerName,o.phone,o.address].some(v=>String(v||'').toLowerCase().includes(q))));
+  }
+  function searchOnlineOrders(){
+    const period=document.getElementById('onlinePeriodFilter')?.value;
+    if(period==='custom'){
+      const from=document.getElementById('onlineStartDate')?.value,to=document.getElementById('onlineEndDate')?.value;
+      if(!from||!to||to<from)return alert('Please select a valid custom date range.');
+    }
+    const filtered=filterOnlineOrders();
+    const completed=document.getElementById('onlineCompletedSubPanel')?.style.display!=='none';
+    if(completed)renderCompletedOnlineOrdersTable(filtered);else renderPendingOnlineOrdersTable(filtered);
   }
 
   async function markOrderCompleted(orderIdentifier) {
@@ -2564,7 +2649,7 @@
     const q=(document.getElementById('staffSearch')?.value||'').trim().toLowerCase();const filter=document.getElementById('staffStatusFilter')?.value||'All';
     const rows=cafeStaff.filter(st=> (filter==='All'||st.status===filter) && [st.name,st.role,st.phone].join(' ').toLowerCase().includes(q));
     if(!rows.length){body.innerHTML='<tr><td colspan="8" class="text-center">No staff records found.</td></tr>';return;}
-    body.innerHTML=rows.map((st,i)=>{const p=staffPayroll(st),last=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const balance=p.balance>0.009?`<span style="color:#b42318;font-weight:800;">Remaining Due ${staffMoney(p.balance)}</span>`:p.balance<-.009?`<span style="color:#1769aa;font-weight:800;">Surplus (+) ${staffMoney(-p.balance)}</span>`:'<span style="color:#16803c;font-weight:800;">Settled</span>';const avatar=st.photo?`<img src="${st.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:#f4dede;color:#8e0000;align-items:center;justify-content:center;font-weight:900;">${escapeHtml((st.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;return `<tr><td>${i+1}</td><td>${avatar}</td><td><b>${escapeHtml(st.name)}</b><br><small>${escapeHtml(st.role||'Staff')} · ${escapeHtml(st.phone||'No phone')}</small></td><td>${escapeHtml(st.cycle)}</td><td>${staffMoney(st.rate)}<br><small>Latest: ${staffMoney(last?.amount||0)}</small></td><td>${last?escapeHtml(last.date):'—'}</td><td>${balance}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openStaffPayment('${st.id}')">Give Payment</button><button class="btn btn-secondary btn-sm" onclick="openStaffLeave('${st.id}')">Log Leave</button><button class="btn btn-secondary btn-sm" onclick="viewStaffHistory('${st.id}')">History</button><button class="btn btn-sm" onclick="editCafeStaff('${st.id}')">Edit</button></div></td></tr>`;}).join('');
+    body.innerHTML=rows.map((st,i)=>{const p=staffPayroll(st),last=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const balance=p.balance>0.009?`<span style="color:#b42318;font-weight:800;">Remaining Due ${staffMoney(p.balance)}</span>`:p.balance<-.009?`<span style="color:#1769aa;font-weight:800;">Surplus (+) ${staffMoney(-p.balance)}</span>`:'<span style="color:#16803c;font-weight:800;">Settled</span>';const avatar=st.photo?`<img src="${st.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`:`<span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:#f4dede;color:#8e0000;align-items:center;justify-content:center;font-weight:900;">${escapeHtml((st.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;return `<tr><td>${i+1}</td><td>${avatar}</td><td><b>${escapeHtml(st.name)}</b><br><small>${escapeHtml(st.role||'Staff')} · ${escapeHtml(st.phone||'No phone')}</small></td><td>${escapeHtml(st.cycle)}</td><td>${staffMoney(st.rate)}<br><small>Latest: ${staffMoney(last?.amount||0)}</small></td><td>${last?escapeHtml(last.date):'—'}</td><td>${balance}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="viewStaffHistory('${st.id}')">Payment History</button><button class="btn btn-secondary btn-sm" onclick="openStaffLeave('${st.id}')">Log Leave</button><button class="btn btn-sm" onclick="editCafeStaff('${st.id}')">Edit</button></div></td></tr>`;}).join('');
   }
   function closeStaffModal(id){const el=document.getElementById(id);if(el)el.style.display='none';}
   function openStaffForm(){document.getElementById('staffFormHeading').innerText='Add Cafe Staff';document.getElementById('staffEditId').value='';['staffName','staffRole','staffRate','staffLeftDate','staffPhone','staffAddress'].forEach(id=>document.getElementById(id).value='');document.getElementById('staffCycle').value='Daily';document.getElementById('staffHireDate').value=staffToday();document.getElementById('staffStatus').value='Active';document.getElementById('staffPhoto').value='';staffPhotoDraft='';document.getElementById('staffPhotoPreview').style.display='none';toggleStaffLeftDate();document.getElementById('staffFormModal').style.display='flex';}
@@ -2573,10 +2658,10 @@
   function previewStaffPhoto(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.size>3*1024*1024){alert('Please choose an image smaller than 3 MB.');ev.target.value='';return;}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,240/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);staffPhotoDraft=c.toDataURL('image/jpeg',.72);const prev=document.getElementById('staffPhotoPreview');prev.src=staffPhotoDraft;prev.style.display='block';};im.src=r.result;};r.readAsDataURL(f);}
   function saveCafeStaff(){const name=document.getElementById('staffName').value.trim(),rate=Number(document.getElementById('staffRate').value);if(!name||!Number.isFinite(rate)||rate<0){alert('Enter the staff full name and a valid agreed rate.');return;}const id=document.getElementById('staffEditId').value||('staff_'+Date.now());const old=staffById(id)||{};const st={...old,id,name,role:document.getElementById('staffRole').value.trim(),cycle:document.getElementById('staffCycle').value,rate,hiredDate:document.getElementById('staffHireDate').value||staffToday(),status:document.getElementById('staffStatus').value,leftDate:document.getElementById('staffStatus').value==='Left'?document.getElementById('staffLeftDate').value:'',photo:staffPhotoDraft,phone:document.getElementById('staffPhone').value.trim(),address:document.getElementById('staffAddress').value.trim(),payments:old.payments||[],leaves:old.leaves||[]};if(old.id)cafeStaff=cafeStaff.map(x=>x.id===id?st:x);else cafeStaff.push(st);saveCafeStaffData();closeStaffModal('staffFormModal');renderCafeStaff();}
   function openStaffPayment(id){document.getElementById('staffPaymentId').value=id;document.getElementById('staffPaymentAmount').value='';document.getElementById('staffPaymentDate').value=staffToday();document.getElementById('staffPaymentType').value='Regular Pay';document.getElementById('staffPaymentPurpose').value='';document.getElementById('staffPaymentModal').style.display='flex';}
-  function saveStaffPayment(){const st=staffById(document.getElementById('staffPaymentId').value),amount=Number(document.getElementById('staffPaymentAmount').value);if(!st||!Number.isFinite(amount)||amount<=0){alert('Enter a valid payment amount.');return;}st.payments=st.payments||[];st.payments.push({id:'pay_'+Date.now(),amount,date:document.getElementById('staffPaymentDate').value||staffToday(),type:document.getElementById('staffPaymentType').value,purpose:document.getElementById('staffPaymentPurpose').value.trim()});saveCafeStaffData();closeStaffModal('staffPaymentModal');renderCafeStaff();}
+  function saveStaffPayment(){const st=staffById(document.getElementById('staffPaymentId').value),amount=Number(document.getElementById('staffPaymentAmount').value);if(!st||!Number.isFinite(amount)||amount<=0){alert('Enter a valid payment amount.');return;}st.payments=st.payments||[];st.payments.push({id:'pay_'+Date.now(),amount,date:document.getElementById('staffPaymentDate').value||staffToday(),type:document.getElementById('staffPaymentType').value,purpose:document.getElementById('staffPaymentPurpose').value.trim()});saveCafeStaffData();closeStaffModal('staffPaymentModal');renderCafeStaff();viewStaffHistory(st.id);}
   function openStaffLeave(id){document.getElementById('staffLeaveId').value=id;document.getElementById('staffLeaveStart').value=staffToday();document.getElementById('staffLeaveReturn').value='';document.getElementById('staffLeaveReason').value='';document.getElementById('staffLeaveModal').style.display='flex';}
   function saveStaffLeave(){const st=staffById(document.getElementById('staffLeaveId').value),start=document.getElementById('staffLeaveStart').value,ret=document.getElementById('staffLeaveReturn').value;if(!st||!start||(ret&&ret<start)){alert('Enter a valid leave start and return date.');return;}st.leaves=st.leaves||[];st.leaves.push({id:'leave_'+Date.now(),start,returnDate:ret,reason:document.getElementById('staffLeaveReason').value.trim()});saveCafeStaffData();closeStaffModal('staffLeaveModal');renderCafeStaff();}
-  function viewStaffHistory(id){const st=staffById(id);if(!st)return;const p=staffPayroll(st),payments=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),leaves=(st.leaves||[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));document.getElementById('staffHistoryHeading').innerText=st.name+' — Staff History';document.getElementById('staffHistoryContent').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">${st.photo?`<img src="${st.photo}" style="width:76px;height:76px;object-fit:cover;border-radius:50%;">`:`<b style="font-size:28px;">${escapeHtml(st.name.slice(0,1).toUpperCase())}</b>`}<div><b>${escapeHtml(st.name)}</b> · ${escapeHtml(st.role||'Staff')}<br>${escapeHtml(st.phone||'')}<br>${escapeHtml(st.address||'')}<br>Hired: ${escapeHtml(st.hiredDate||'—')} · Left: ${escapeHtml(st.leftDate||'—')}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;"><div class="info-card">Agreed Rate<br><b>${staffMoney(st.rate)} / ${escapeHtml(st.cycle)}</b></div><div class="info-card">Total Earned<br><b>${staffMoney(p.earned)}</b></div><div class="info-card">Total Paid<br><b>${staffMoney(p.paid)}</b></div><div class="info-card">Balance<br><b>${staffMoney(Math.abs(p.balance))} ${p.balance>0?'Due':p.balance<0?'Surplus (+)':'Settled'}</b></div><div class="info-card">Total Leaves Availed<br><b>${p.unpaidLeaveDays} day(s)</b></div></div><h4>Payment History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Type</th><th>Purpose</th></tr></thead><tbody>${payments.map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${staffMoney(x.amount)}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(x.purpose||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No payments recorded.</td></tr>'}</tbody></table></div><h4>Leave History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Leave Start</th><th>Return Date</th><th>Days</th><th>Reason / Notes</th></tr></thead><tbody>${leaves.map(x=>`<tr><td>${escapeHtml(x.start)}</td><td>${escapeHtml(x.returnDate||'On leave')}</td><td>${staffDaysBetween(x.start,x.returnDate||staffToday())}</td><td>${escapeHtml(x.reason||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No leave recorded.</td></tr>'}</tbody></table></div>`;document.getElementById('staffHistoryModal').style.display='flex';}
+  function viewStaffHistory(id){const st=staffById(id);if(!st)return;const p=staffPayroll(st),payments=(st.payments||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),leaves=(st.leaves||[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));document.getElementById('staffHistoryHeading').innerText=st.name+' — Staff History';document.getElementById('staffHistoryContent').innerHTML=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;">${st.photo?`<img src="${st.photo}" style="width:76px;height:76px;object-fit:cover;border-radius:50%;">`:`<b style="font-size:28px;">${escapeHtml(st.name.slice(0,1).toUpperCase())}</b>`}<div><b>${escapeHtml(st.name)}</b> · ${escapeHtml(st.role||'Staff')}<br>${escapeHtml(st.phone||'')}<br>${escapeHtml(st.address||'')}<br>Hired: ${escapeHtml(st.hiredDate||'—')} · Left: ${escapeHtml(st.leftDate||'—')}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;"><div class="info-card">Agreed Rate<br><b>${staffMoney(st.rate)} / ${escapeHtml(st.cycle)}</b></div><div class="info-card">Total Earned<br><b>${staffMoney(p.earned)}</b></div><div class="info-card">Total Paid<br><b>${staffMoney(p.paid)}</b></div><div class="info-card">Balance<br><b>${staffMoney(Math.abs(p.balance))} ${p.balance>0?'Due':p.balance<0?'Surplus (+)':'Settled'}</b></div><div class="info-card">Total Leaves Availed<br><b>${p.unpaidLeaveDays} day(s)</b></div></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><h4>Payment History</h4><button class="btn btn-success btn-sm" type="button" onclick="openStaffPayment('${st.id}')">+ Add Today's Payment</button></div><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Date</th><th>Amount Given</th><th>Type</th><th>Purpose</th><th>Remaining Due After Payment</th></tr></thead><tbody>${(()=>{let paidBefore=0;const chronological=payments.slice().reverse();return chronological.map(x=>{paidBefore+=Number(x.amount)||0;const asOf=staffPayroll({...st,status:'Left',leftDate:x.date,payments:(st.payments||[]).filter(y=>(y.date||'')<=(x.date||''))});const remaining=Math.max(0,asOf.balance);return `<tr><td>${escapeHtml(x.date)}</td><td>${staffMoney(x.amount)}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(x.purpose||'—')}</td><td>${staffMoney(remaining)}</td></tr>`;}).reverse().join('')||'<tr><td colspan="5">No payments recorded.</td></tr>';})()}</tbody></table></div><h4>Leave History</h4><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Leave Start</th><th>Return Date</th><th>Days</th><th>Reason / Notes</th></tr></thead><tbody>${leaves.map(x=>`<tr><td>${escapeHtml(x.start)}</td><td>${escapeHtml(x.returnDate||'On leave')}</td><td>${staffDaysBetween(x.start,x.returnDate||staffToday())}</td><td>${escapeHtml(x.reason||'—')}</td></tr>`).join('')||'<tr><td colspan="4">No leave recorded.</td></tr>'}</tbody></table></div>`;document.getElementById('staffHistoryModal').style.display='flex';}
 
   async function cancelOnlineOrder(orderIdentifier) {
     if (!currentUser || currentUser.role !== 'Admin') return alert('Only an Admin can cancel an online order.');
