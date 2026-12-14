@@ -2554,8 +2554,14 @@
     const box=document.getElementById('onlineCustomDateRange');if(box)box.style.display=custom?'flex':'none';
   }
   function onlineOrderDate(o){
-    const raw=o.completedAt||o.timestamp||o.date||o.createdAt||'';
-    const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
+    // createdAt is ISO-formatted by the customer site and is more reliable
+    // across browsers than the locale-formatted timestamp. Keep legacy fallbacks.
+    const candidates=[o.createdAt,o.timestamp,o.date,o.completedAt].filter(Boolean);
+    for(const raw of candidates){
+      const d=new Date(raw);
+      if(!Number.isNaN(d.getTime()))return d;
+    }
+    return null;
   }
   function onlineDateMatches(o){
     const period=document.getElementById('onlinePeriodFilter')?.value||'today';
