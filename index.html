@@ -766,6 +766,7 @@
             <div class="tables-workspace">
             <div>
               <div class="table-top-controls-row">
+                <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()">← Return to All Tables</button>
                 <div class="table-selected-row table-selected-only">
                   <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
                 </div>
@@ -777,7 +778,6 @@
                   <label for="tableMenuPickerSearch">Search Item:</label>
                   <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
                 </div>
-                <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()">← Return to All Tables</button>
               </div>
               <div class="menu-picker pos-menu-browser">
                     <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
