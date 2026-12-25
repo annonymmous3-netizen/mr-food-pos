@@ -434,17 +434,39 @@
     .table-order-controls-row input,.table-order-controls-row select{margin-bottom:4px;}
     @media(max-width:680px){.table-selected-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-order-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
+</style>
 
-    /* Table controls stay in one horizontal toolbar above the item browser and beside the receipt. */
-    .table-top-controls-row{display:grid;grid-template-columns:minmax(125px,.9fr) minmax(145px,1fr) minmax(170px,1.2fr) minmax(145px,auto);gap:9px;align-items:end;width:100%;margin:0 0 12px;}
-    .table-top-controls-row>div{min-width:0;margin:0!important;width:100%;}
-    .table-top-controls-row label{display:block;margin:0 0 5px;font-size:12px;font-weight:800;}
-    .table-top-controls-row select,.table-top-controls-row input{width:100%;min-width:0;min-height:42px;margin:0;}
-    .table-top-controls-row .table-selected-row{display:block;}
-    .table-top-controls-row .table-selected-row>div{width:100%;max-width:none;}
-    .table-top-controls-row .table-return-btn{width:100%;min-height:42px;margin:0 0 0!important;padding:8px 6px;font-size:12px;font-weight:800;white-space:normal;border:2px solid #58938E;background:#EAF5F4;color:#245B57;}
-    @media(max-width:680px){.table-top-controls-row{grid-template-columns:repeat(2,minmax(0,1fr));}.table-top-controls-row .table-return-btn{min-height:42px;}}
+<style id="table-controls-compact-stack-update">
+/* Compact table header controls: selected table, return, deals, and item search in one vertical stack. */
+.tables-workspace .table-selected-row,
+.tables-workspace .table-return-btn,
+.tables-workspace .table-deal-row,
+.tables-workspace .table-search-full {
+  width: min(100%, 360px) !important;
+  max-width: 360px !important;
+  margin: 0 0 7px !important;
+  box-sizing: border-box !important;
+}
+.tables-workspace .table-selected-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+.tables-workspace .table-selected-row > div { width: 100% !important; max-width: none !important; }
+.tables-workspace .table-return-btn { display: block !important; min-height: 38px !important; padding: 7px 10px !important; }
+.tables-workspace .table-deal-row,
+.tables-workspace .table-search-full { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+.tables-workspace .table-selected-row select,
+.tables-workspace .table-deal-row select,
+.tables-workspace .table-search-full input { width: 100% !important; min-height: 38px !important; box-sizing: border-box !important; }
+@media (min-width: 681px) {
+  .tables-workspace .table-selected-row,
+  .tables-workspace .table-return-btn,
+  .tables-workspace .table-deal-row,
+  .tables-workspace .table-search-full { max-width: 320px !important; }
+}
+</style>
 
+<style>
+.if-carousel{position:relative;overflow:hidden;border-radius:12px;margin:10px 0;background:#410b0b;touch-action:pan-y;user-select:none}.if-carousel[hidden],.if-carousel [hidden]{display:none!important}.if-track{display:flex;transition:transform .42s ease;will-change:transform}.if-slide{flex:0 0 100%;min-width:0;aspect-ratio:3/1;position:relative}.if-slide img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.if-controls{display:flex;align-items:center;justify-content:center;gap:9px;padding:6px;background:#410b0b}.if-controls button{border:1px solid #e4bd67;background:transparent;color:#ffe5a2;border-radius:20px;cursor:pointer;padding:3px 10px}.if-controls .if-dot{width:10px;height:10px;padding:0;background:transparent}.if-controls .if-dot[aria-current=true]{background:#e4bd67}.if-manager{max-width:900px}.if-manager label{display:block;margin:8px 0}.if-manager input:not([type=checkbox]){width:100%;box-sizing:border-box}.if-manager button{cursor:pointer}.if-manager .if-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #aaa;padding:10px 0}.if-manager .if-row img{width:110px;aspect-ratio:3/1;object-fit:contain;background:#410b0b}.if-manager .if-row button{padding:6px 10px}.if-manager .if-status{white-space:pre-wrap}.if-manager .if-preview{max-width:650px}.if-manager textarea{width:100%}
+@media(max-width:600px){.if-slide{aspect-ratio:2.5/1}}@media(prefers-reduced-motion:reduce){.if-track{transition:none}}
+@media print{.if-carousel,.if-manager{display:none!important}}
 </style>
 </head>
 <body>
@@ -531,6 +553,7 @@
           <li class="nav-item" id="nav-receipts" onclick="switchPanel('receiptsPanel', this)"><span>🧾 See Receipts</span></li>
           <li class="nav-item" id="nav-online" onclick="switchPanel('onlinePanel', this)"><span>🌐 Online Orders <span id="onlineBadge" class="badge-counter" style="display:none;">0</span></span></li>
           <li class="nav-item" id="nav-tables" onclick="switchPanel('tablesPanel', this)"><span>🍽️ Tables (10)</span></li>
+          <li class="nav-item admin-only" id="nav-interface" onclick="switchPanel('interfacePanel', this)"><span>🖼️ Add Interface</span></li>
           <li class="nav-item admin-only" id="nav-menu" onclick="switchPanel('menuPanel', this)"><span>📋 Permanent Menu</span></li>
           <li class="nav-item admin-only" id="nav-deals" onclick="switchPanel('dealsPanel', this)"><span>🏷️ Manage Deals & Offers</span></li>
           <li class="nav-item admin-only" id="nav-sales" onclick="switchPanel('salesPanel', this)"><span>📊 Sales & Analytics</span></li>
@@ -765,20 +788,18 @@
             </div>
             <div class="tables-workspace">
             <div>
-              <div class="table-top-controls-row">
-                <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()">← Return to All Tables</button>
-                <div class="table-selected-row table-selected-only">
-                  <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
-                </div>
-                <div class="table-deal-row">
-                  <label for="tableDealSelect">Deals &amp; Offers:</label>
-                  <select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select>
-                </div>
-                <div class="table-search-row table-search-full">
-                  <label for="tableMenuPickerSearch">Search Item:</label>
-                  <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
-                </div>
+              <div class="table-selected-row table-selected-only">
+                <div><label>Selected Table:</label><select id="activeTableSelect" onchange="switchActiveTable()"></select></div>
               </div>
+              <div class="table-deal-row">
+                <label for="tableDealSelect">Deals &amp; Offers:</label>
+                <select id="tableDealSelect" onchange="addSelectedDealToTable()"><option value="">Select a deal to add</option></select>
+              </div>
+              <div class="table-search-row table-search-full">
+                <label for="tableMenuPickerSearch">Search Item:</label>
+                <input id="tableMenuPickerSearch" class="menu-picker-search" type="search" placeholder="Search item name..." autocomplete="off" oninput="renderMenuPicker('table')">
+              </div>
+              <button type="button" class="btn btn-secondary table-return-btn" onclick="backToTableGrid()" style="width:100%;min-height:44px;font-weight:800;border:2px solid #58938E;background:#EAF5F4;color:#245B57;margin:8px 0 12px;">← Return to All Tables (Keep Pending Order)</button>
               <div class="menu-picker pos-menu-browser">
                     <div id="tablePosCategoryTabs" class="pos-category-tabs"></div>
                     <div id="tableMenuPickerList" class="pos-food-grid"></div>
@@ -804,6 +825,7 @@
           </div>
         </div>
 
+        <div id="interfacePanel" class="panel-section admin-only"><div class="panel-title">Add Interface</div><div class="if-manager"><h3>Customer banner preview</h3><div id="posInterface" class="if-carousel" hidden></div><h3 id="ifFormTitle">Add banner</h3><label>Wide banner image (JPEG, PNG, WebP)<input id="ifFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Title (optional)<input id="ifTitle" maxlength="100"></label><label>Alt text (optional)<input id="ifAlt" maxlength="180"></label><label>Deal / offer tag (optional)<input id="ifTag" maxlength="80"></label><label><input id="ifActive" type="checkbox" checked> Active</label><button class="btn btn-success" id="ifSave" type="button">Save banner</button> <button id="ifReset" type="button">Clear form</button><p id="ifStatus" class="if-status" role="status"></p><h3>Manage banners</h3><div id="ifList"></div></div></div>
         <!-- Menu Manager Panel -->
         <div id="menuPanel" class="panel-section admin-only">
           <div class="panel-title">Permanent Menu Manager</div>
@@ -1621,6 +1643,7 @@
     document.getElementById(panelId).classList.add('active');
     elem.classList.add('active');
     if (window.innerWidth <= 900) closeSidebar();
+    if (panelId === 'interfacePanel' && window.startInterfaceManager) window.startInterfaceManager();
     if (panelId === 'receiptsPanel') renderAllReceiptsTable();
     if (panelId === 'onlinePanel') fetchOnlineOrders(false);
     if (panelId === 'tablesPanel') initTablesPanel();
@@ -2554,14 +2577,8 @@
     const box=document.getElementById('onlineCustomDateRange');if(box)box.style.display=custom?'flex':'none';
   }
   function onlineOrderDate(o){
-    // createdAt is ISO-formatted by the customer site and is more reliable
-    // across browsers than the locale-formatted timestamp. Keep legacy fallbacks.
-    const candidates=[o.createdAt,o.timestamp,o.date,o.completedAt].filter(Boolean);
-    for(const raw of candidates){
-      const d=new Date(raw);
-      if(!Number.isNaN(d.getTime()))return d;
-    }
-    return null;
+    const raw=o.completedAt||o.timestamp||o.date||o.createdAt||'';
+    const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
   }
   function onlineDateMatches(o){
     const period=document.getElementById('onlinePeriodFilter')?.value||'today';
@@ -3542,5 +3559,43 @@
 
   window.onload = initSystem;
 </script>
+<script>
+(function(){
+const url=FIREBASE_DB_URL+'/interfaceBanners.json';
+const byId=id=>document.getElementById(id);
+const sorted=data=>Object.entries(data||{}).filter(([k,v])=>v&&typeof v.image==='string'&&/^data:image\/(jpeg|webp);base64,/i.test(v.image)).map(([key,v])=>({...v,key})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||a.key.localeCompare(b.key));
+function carousel(el){
+ let items=[],index=0,timer=null,hover=false,drag=false,start=0,track,controls;
+ function stop(){clearTimeout(timer)}
+ function schedule(){stop();if(items.length>1&&!hover&&!drag&&!document.hidden)timer=setTimeout(()=>go(1),5000)}
+ function paint(){if(!track)return;track.style.transform='translateX('+(-(index+(items.length>1?1:0))*100)+'%)';controls.querySelectorAll('.if-dot').forEach((d,i)=>d.setAttribute('aria-current',String(i===index)));schedule()}
+ function go(n){if(items.length<2)return;let next=index+n;if(next<0||next>=items.length){stop();track.style.transform='translateX('+(-(next+1)*100)+'%)';index=(next+items.length)%items.length;let t=track;setTimeout(()=>{if(t!==track)return;t.style.transition='none';t.style.transform='translateX('+(-(index+1)*100)+'%)';t.offsetWidth;t.style.transition='';paint()},450)}else{index=next;paint()}}
+ function btn(label,fn,cls){let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(cls)b.className=cls;return b}
+ function set(list){let signature=JSON.stringify(list);if(el.dataset.signature===signature)return;el.dataset.signature=signature;let old=items[index]?.key;items=list;index=Math.max(0,items.findIndex(x=>x.key===old));stop();el.replaceChildren();el.hidden=!items.length;if(!items.length)return;
+ track=document.createElement('div');track.className='if-track';items.forEach(v=>{let slide=document.createElement('div');slide.className='if-slide';let img=document.createElement('img');img.src=v.image;img.alt=v.alt||v.title||'MR FOOD CAFE NAVEED offer';img.draggable=false;slide.append(img);track.append(slide)});if(items.length>1){let first=track.firstElementChild.cloneNode(true),last=track.lastElementChild.cloneNode(true);track.prepend(last);track.append(first);track.style.transition='none';track.style.transform='translateX(-100%)';track.offsetWidth;track.style.transition='';}el.append(track);controls=document.createElement('div');controls.className='if-controls';if(items.length>1){controls.append(btn('‹',()=>go(-1)));items.forEach((v,i)=>{let b=btn('',()=>{index=i;paint()},'if-dot');b.setAttribute('aria-label','Slide '+(i+1));controls.append(b)});controls.append(btn('›',()=>go(1)));el.append(controls)}paint()}
+ el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;stop()}});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=false;schedule()}});
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||items.length<2)return;drag=true;start=e.clientX;stop();try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ function end(e){if(!drag)return;drag=false;let dx=e.clientX-start;if(e.type!=='pointercancel'&&Math.abs(dx)>35)go(dx<0?1:-1);else schedule()}
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',()=>{if(drag){drag=false;schedule()}});document.addEventListener('visibilitychange',schedule);return set;
+}
+let list=[],stream,refreshing=false,again=false;
+async function refresh(){if(refreshing){again=true;return}refreshing=true;try{let r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Database read failed');list=sorted(await r.json());render()}catch(e){if(window.ifError)window.ifError(e.message)}finally{refreshing=false;if(again){again=false;refresh()}}}
+function subscribe(){try{stream=new EventSource(url);stream.addEventListener('put',refresh);stream.addEventListener('patch',refresh);stream.addEventListener('cancel',()=>stream.close());}catch(e){}refresh();setInterval(()=>{if(!stream||stream.readyState!==1)refresh()},15000)}
+
+const show=carousel(byId('posInterface'));let image='',editing=null,busy=false;
+const status=t=>byId('ifStatus').textContent=t;window.ifError=status;
+function render(){show(list.filter(v=>v.active===true));let root=byId('ifList');root.replaceChildren();list.forEach((v,i)=>{let row=document.createElement('div');row.className='if-row';let img=document.createElement('img');img.src=v.image;img.alt='';row.append(img);let label=document.createElement('span');label.textContent=(v.title||'Banner '+(i+1))+(v.active?' · Active':' · Inactive')+(v.tag?' · '+v.tag:'');row.append(label);
+ function action(t,fn){let b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;row.append(b)}
+ action('Edit',()=>{editing=v.key;image=v.image;byId('ifTitle').value=v.title||'';byId('ifAlt').value=v.alt||'';byId('ifTag').value=v.tag||'';byId('ifActive').checked=v.active===true;byId('ifFormTitle').textContent='Edit banner';byId('ifFile').value='';status('Existing image retained unless replaced.')});
+ action(v.active?'Deactivate':'Activate',()=>write('/'+v.key,{active:!v.active},'PATCH'));
+ if(i>0)action('↑',()=>move(i,-1));if(i<list.length-1)action('↓',()=>move(i,1));
+ action('Delete',()=>{if(confirm('Delete this banner?'))write('/'+v.key,null,'DELETE')});root.append(row)});if(!list.length)root.textContent='No banners yet. Existing customer display is unchanged.'}
+async function write(path,data,method){if(busy)return; if(!currentUser||currentUser.role!=='Admin'){status('Admin login required.');return false}busy=true;try{let r=await fetch(FIREBASE_DB_URL+'/interfaceBanners'+path+'.json',{method,headers:{'Content-Type':'application/json'},...(data===null?{}:{body:JSON.stringify(data)})});if(!r.ok)throw Error('Database write failed ('+r.status+'). Check Firebase permissions.');status('Saved.');await refresh();return true}catch(e){status(e.message);return false}finally{busy=false}}
+function move(i,d){let a=list.slice();[a[i],a[i+d]]=[a[i+d],a[i]];let patch={};a.forEach((v,n)=>patch[v.key+'/order']=n);write('',patch,'PATCH')}
+function reset(){editing=null;image='';byId('ifFile').value='';byId('ifTitle').value='';byId('ifAlt').value='';byId('ifTag').value='';byId('ifActive').checked=true;byId('ifFormTitle').textContent='Add banner'}
+let loading=false;byId('ifFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;loading=true;try{if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>12*1024*1024)throw Error('Choose JPEG, PNG or WebP under 12 MB.');let bitmap=await createImageBitmap(f);if(bitmap.width<bitmap.height*1.5)throw Error('Choose a wide landscape banner.');let canvas=document.createElement('canvas'),scale=Math.min(1,1600/bitmap.width);canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);let ctx=canvas.getContext('2d');ctx.fillStyle='#410b0b';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let result=canvas.toDataURL('image/jpeg',.88);if(result.length>650000)result=canvas.toDataURL('image/jpeg',.72);if(result.length>650000)throw Error('Image too large; use a smaller banner.');image=result;status('Image ready to save.')}catch(err){status(err.message);e.target.value=''}finally{loading=false}};
+byId('ifSave').onclick=async()=>{if(loading||busy)return;if(!image){status('Select a banner image first.');return}let key=editing||('b'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));let data={image,title:byId('ifTitle').value.trim(),alt:byId('ifAlt').value.trim(),tag:byId('ifTag').value.trim(),active:byId('ifActive').checked};if(!editing)data.order=list.length?Math.max(...list.map(x=>Number(x.order)||0))+1:0;if(await write('/'+key,data,'PATCH'))reset()};byId('ifReset').onclick=reset;
+let started=false;window.startInterfaceManager=()=>{if(!started){started=true;subscribe()}else refresh()};
+})();</script>
 </body>
 </html>
