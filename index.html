@@ -468,6 +468,9 @@
 @media(max-width:600px){.if-slide{aspect-ratio:2.5/1}}@media(prefers-reduced-motion:reduce){.if-track{transition:none}}
 @media print{.if-carousel,.if-manager{display:none!important}}
 </style>
+<style>
+.if-slide img{object-fit:cover!important;width:100%;height:100%}.if-controls{display:none!important}.if-manager .if-row img{object-fit:cover!important}
+</style>
 </head>
 <body>
 
@@ -553,7 +556,7 @@
           <li class="nav-item" id="nav-receipts" onclick="switchPanel('receiptsPanel', this)"><span>🧾 See Receipts</span></li>
           <li class="nav-item" id="nav-online" onclick="switchPanel('onlinePanel', this)"><span>🌐 Online Orders <span id="onlineBadge" class="badge-counter" style="display:none;">0</span></span></li>
           <li class="nav-item" id="nav-tables" onclick="switchPanel('tablesPanel', this)"><span>🍽️ Tables (10)</span></li>
-          <li class="nav-item admin-only" id="nav-interface" onclick="switchPanel('interfacePanel', this)"><span>🖼️ Add Interface</span></li>
+          <li class="nav-item admin-only" id="nav-interface" onclick="switchPanel('interfacePanel', this)"><span>🖼️ Banners</span></li>
           <li class="nav-item admin-only" id="nav-menu" onclick="switchPanel('menuPanel', this)"><span>📋 Permanent Menu</span></li>
           <li class="nav-item admin-only" id="nav-deals" onclick="switchPanel('dealsPanel', this)"><span>🏷️ Manage Deals & Offers</span></li>
           <li class="nav-item admin-only" id="nav-sales" onclick="switchPanel('salesPanel', this)"><span>📊 Sales & Analytics</span></li>
@@ -825,7 +828,7 @@
           </div>
         </div>
 
-        <div id="interfacePanel" class="panel-section admin-only"><div class="panel-title">Add Interface</div><div class="if-manager"><h3>Customer banner preview</h3><div id="posInterface" class="if-carousel" hidden></div><h3 id="ifFormTitle">Add banner</h3><label>Wide banner image (JPEG, PNG, WebP)<input id="ifFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Title (optional)<input id="ifTitle" maxlength="100"></label><label>Alt text (optional)<input id="ifAlt" maxlength="180"></label><label>Deal / offer tag (optional)<input id="ifTag" maxlength="80"></label><label><input id="ifActive" type="checkbox" checked> Active</label><button class="btn btn-success" id="ifSave" type="button">Save banner</button> <button id="ifReset" type="button">Clear form</button><p id="ifStatus" class="if-status" role="status"></p><h3>Manage banners</h3><div id="ifList"></div></div></div>
+        <div id="interfacePanel" class="panel-section admin-only"><div class="panel-title">Banners</div><div class="if-manager"><h3>Customer banner preview</h3><div id="posInterface" class="if-carousel" hidden></div><h3 id="ifFormTitle">Add banner</h3><label>Wide banner image (JPEG, PNG, WebP)<input id="ifFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label><input id="ifActive" type="checkbox" checked> Active</label><button class="btn btn-success" id="ifSave" type="button">Save banner</button> <button id="ifReset" type="button">Clear form</button><p id="ifStatus" class="if-status" role="status"></p><h3>Manage banners</h3><div id="ifList"></div></div></div>
         <!-- Menu Manager Panel -->
         <div id="menuPanel" class="panel-section admin-only">
           <div class="panel-title">Permanent Menu Manager</div>
@@ -3118,7 +3121,10 @@
       doc.autoTable({ head: [['Item Name', 'Qty/Wt/Litre', 'Unit Cost', 'Date Added']], body: tableData, startY: 20 });
       doc.save("Purchase_Report.pdf");
     } else if (format === 'word') {
-      let htmlContent = `<html><head><meta charset='utf-8'></head><body><h3>MR FOOD CAFE NAVEED - Purchase Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Item Name</th><th>Qty/Wt/Litre</th><th>Unit Cost</th><th>Date Added</th></tr>` +
+      let htmlContent = `<html><head><meta charset='utf-8'><style>
+.if-slide img{object-fit:cover!important;width:100%;height:100%}.if-controls{display:none!important}.if-manager .if-row img{object-fit:cover!important}
+</style>
+</head><body><h3>MR FOOD CAFE NAVEED - Purchase Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Item Name</th><th>Qty/Wt/Litre</th><th>Unit Cost</th><th>Date Added</th></tr>` +
         filtered.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>Rs. ${i.cost}</td><td>${i.date || 'N/A'}</td></tr>`).join('') +
         `</table></body></html>`;
       let blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword' });
@@ -3271,7 +3277,10 @@
       doc.autoTable({ head: [['Invoice', 'Customer', 'Item', 'Qty', 'Total', 'Date']], body: tableData, startY: 20 });
       doc.save("Sales_Analytics_Report.pdf");
     } else if (format === 'word') {
-      let htmlContent = `<html><head><meta charset='utf-8'></head><body><h3>MR FOOD CAFE NAVEED - Sales Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Total</th><th>Date</th></tr>`;
+      let htmlContent = `<html><head><meta charset='utf-8'><style>
+.if-slide img{object-fit:cover!important;width:100%;height:100%}.if-controls{display:none!important}.if-manager .if-row img{object-fit:cover!important}
+</style>
+</head><body><h3>MR FOOD CAFE NAVEED - Sales Report</h3><table border='1' cellspacing='0' cellpadding='5'><tr><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Total</th><th>Date</th></tr>`;
       filtered.forEach(s => {
         (s.items || []).forEach(item => {
           if (selectedItem === 'all' || item.name === selectedItem) {
@@ -3587,23 +3596,23 @@ async function refreshDeals(){const seq=++dealRequest;try{const r=await fetch(FI
 function subscribeDeals(){try{dealStream=new EventSource(FIREBASE_DB_URL+'/public/deals.json');dealStream.addEventListener('put',refreshDeals);dealStream.addEventListener('patch',refreshDeals);dealStream.addEventListener('cancel',()=>dealStream.close());}catch(e){}refreshDeals();setInterval(()=>{if(!dealStream||dealStream.readyState!==1)refreshDeals()},15000)}
 const show=carousel(byId('posInterface'));let image='',editing=null,busy=false;
 const status=t=>byId('ifStatus').textContent=t;window.ifError=status;
-function render(){show([...list.filter(v=>v.active===true),...dealBanners]);let root=byId('ifList');root.replaceChildren();list.forEach((v,i)=>{let row=document.createElement('div');row.className='if-row';let img=document.createElement('img');img.src=v.image;img.alt='';row.append(img);let label=document.createElement('span');label.textContent=(v.title||'Banner '+(i+1))+(v.active?' · Active':' · Inactive')+(v.tag?' · '+v.tag:'');row.append(label);
+function render(){show([...list.filter(v=>v.active===true),...dealBanners]);let root=byId('ifList');root.replaceChildren();list.forEach((v,i)=>{let row=document.createElement('div');row.className='if-row';let img=document.createElement('img');img.src=v.image;img.alt='';row.append(img);let label=document.createElement('span');label.textContent='Banner '+(i+1)+(v.active?' · Active':' · Deactivated');row.append(label);
  function action(t,fn){let b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;row.append(b)}
- action('Edit',()=>{selection++;loading=false;editing=v.key;image=v.image;previewImage(image);byId('ifTitle').value=v.title||'';byId('ifAlt').value=v.alt||'';byId('ifTag').value=v.tag||'';byId('ifActive').checked=v.active===true;byId('ifFormTitle').textContent='Edit banner';byId('ifFile').value='';status('Existing image retained unless replaced.')});
+ action('Edit',()=>{selection++;loading=false;editing=v.key;image=v.image;previewImage(image);byId('ifActive').checked=v.active===true;byId('ifFormTitle').textContent='Edit banner';byId('ifFile').value='';status('Existing image retained unless replaced.')});
  action(v.active?'Deactivate':'Activate',()=>write('/'+v.key,{active:!v.active},'PATCH'));
  if(i>0)action('↑',()=>move(i,-1));if(i<list.length-1)action('↓',()=>move(i,1));
  action('Delete',()=>{if(confirm('Delete this banner?'))write('/'+v.key,null,'DELETE')});root.append(row)});if(!list.length)root.textContent='No banners yet. Existing customer display is unchanged.'}
 async function write(path,data,method){if(busy)return; if(!currentUser||currentUser.role!=='Admin'){status('Admin login required.');return false}busy=true;try{let r=await fetch(FIREBASE_DB_URL+'/interfaceBanners'+path+'.json',{method,headers:{'Content-Type':'application/json'},...(data===null?{}:{body:JSON.stringify(data)})});if(!r.ok)throw Error('Database write failed ('+r.status+'). Check Firebase permissions.');status('Saved.');await refresh();return true}catch(e){status(e.message);return false}finally{busy=false}}
 function move(i,d){let a=list.slice();[a[i],a[i+d]]=[a[i+d],a[i]];let patch={};a.forEach((v,n)=>patch[v.key+'/order']=n);write('',patch,'PATCH')}
-function reset(){selection++;loading=false;previewImage('');editing=null;image='';byId('ifFile').value='';byId('ifTitle').value='';byId('ifAlt').value='';byId('ifTag').value='';byId('ifActive').checked=true;byId('ifFormTitle').textContent='Add banner'}
+function reset(){selection++;loading=false;previewImage('');editing=null;image='';byId('ifFile').value='';byId('ifActive').checked=true;byId('ifFormTitle').textContent='Add banner'}
 let loading=false,selection=0;
 const fileInput=byId('ifFile');
-const preview=document.createElement('img');preview.id='ifChosenPreview';preview.alt='Selected banner preview';preview.hidden=true;preview.style.cssText='max-width:100%;max-height:180px;object-fit:contain;display:none;margin:8px 0';fileInput.parentElement.after(preview);
+const preview=document.createElement('img');preview.id='ifChosenPreview';preview.alt='Selected banner preview';preview.hidden=true;preview.style.cssText='max-width:100%;object-fit:cover;width:100%;height:auto;aspect-ratio:3/1;display:none;margin:8px 0';fileInput.parentElement.after(preview);
 function previewImage(src){preview.src=src||'';preview.hidden=!src;preview.style.display=src?'block':'none'}
 function readFile(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read image.'));r.readAsDataURL(f)})}
 function decode(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not open image. Try JPEG or PNG.'));im.src=src})}
 fileInput.addEventListener('change',async()=>{const f=fileInput.files&&fileInput.files[0];if(!f)return;const seq=++selection;fileInput.value='';loading=true;status('Preparing '+f.name+'…');try{if(f.size>12*1024*1024)throw Error('Choose an image under 12 MB.');const src=await readFile(f);const im=await decode(src);if(im.naturalWidth<im.naturalHeight*1.5)throw Error('Choose a wide landscape banner.');const canvas=document.createElement('canvas');const scale=Math.min(1,1600/im.naturalWidth);canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#410b0b';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);let result=canvas.toDataURL('image/jpeg',.85);for(let q=.75;result.length>650000&&q>=.35;q-=.1)result=canvas.toDataURL('image/jpeg',q);if(result.length>650000)throw Error('Image too large; use a smaller banner.');if(seq!==selection)return;image=result;previewImage(image);status('Selected: '+f.name+' — ready to save.')}catch(err){if(seq===selection)status(err.message||'Image could not be selected.')}finally{if(seq===selection)loading=false}});
-byId('ifSave').onclick=async()=>{if(loading||busy)return;if(!image){status('Select a banner image first.');return}let key=editing||('b'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));let data={image,title:byId('ifTitle').value.trim(),alt:byId('ifAlt').value.trim(),tag:byId('ifTag').value.trim(),active:byId('ifActive').checked};if(!editing)data.order=list.length?Math.max(...list.map(x=>Number(x.order)||0))+1:0;if(await write('/'+key,data,'PATCH'))reset()};byId('ifReset').onclick=reset;
+byId('ifSave').onclick=async()=>{if(loading||busy)return;if(!image){status('Select a banner image first.');return}let key=editing||('b'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));let data={image,active:byId('ifActive').checked};if(!editing)data.order=list.length?Math.max(...list.map(x=>Number(x.order)||0))+1:0;if(await write('/'+key,data,'PATCH'))reset()};byId('ifReset').onclick=reset;
 let started=false;window.startInterfaceManager=()=>{if(!started){started=true;subscribe();subscribeDeals()}else refresh()};
 })();</script>
 </body>
