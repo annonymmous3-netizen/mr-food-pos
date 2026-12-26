@@ -490,7 +490,13 @@
 .if-preview-layer{position:relative;width:100%;height:100%}
 #ifPreviewWrap{--preview-ratio:2.1/1} @media(max-width:600px){#ifPreviewWrap{--preview-ratio:1.7/1}}
 #posInterface .if-slide{aspect-ratio:2.1/1!important}@media(max-width:600px){#posInterface .if-slide{aspect-ratio:1.7/1!important}}
-</style><style>.if-slide img,#ifChosenPreview{position:relative;z-index:1}.if-slide::after,#ifPreviewWrap::after{z-index:2}.if-slide::before,#ifPreviewWrap::before{z-index:0}.if-slide img,#ifChosenPreview{z-index:1}#ifPreviewWrap{position:relative;isolation:isolate;background-color:var(--banner-bg,#410b0b)!important}#ifPreviewWrap::before,#ifPreviewWrap::after{content:"";position:absolute;pointer-events:none}#ifPreviewWrap::before{inset:-12px;background-image:var(--banner-blur,none);background-size:cover;background-position:center;filter:blur(12px)}#ifPreviewWrap::after{inset:0;background:rgba(0,0,0,var(--banner-overlay,0))}</style></head>
+</style><style>.if-slide img,#ifChosenPreview{position:relative;z-index:1}.if-slide::after,#ifPreviewWrap::after{z-index:2}.if-slide::before,#ifPreviewWrap::before{z-index:0}.if-slide img,#ifChosenPreview{z-index:1}#ifPreviewWrap{position:relative;isolation:isolate;background-color:var(--banner-bg,#410b0b)!important}#ifPreviewWrap::before,#ifPreviewWrap::after{content:"";position:absolute;pointer-events:none}#ifPreviewWrap::before{inset:-12px;background-image:var(--banner-blur,none);background-size:cover;background-position:center;filter:blur(12px)}#ifPreviewWrap::after{inset:0;background:rgba(0,0,0,var(--banner-overlay,0))}</style><style>
+.tables-workspace .table-header-controls{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:end!important;gap:8px!important}
+.tables-workspace .table-header-controls > div{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;gap:4px!important;padding:0!important;align-self:end!important}
+.tables-workspace .table-header-controls .table-selected-row > div{display:flex!important;flex-direction:column!important;gap:4px!important;margin:0!important;padding:0!important}
+.tables-workspace .table-header-controls label{display:block!important;margin:0!important;padding:0!important;line-height:1.3!important}
+.tables-workspace .table-header-controls select,.tables-workspace .table-header-controls input,.tables-workspace .table-header-controls .table-return-btn{height:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important;align-self:end!important}
+</style></head>
 <body>
 
   <!-- Authentication Screen -->
